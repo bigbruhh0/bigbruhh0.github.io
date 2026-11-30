@@ -1,0 +1,130 @@
+(() => {
+  'use strict';
+  const W = Warehouse, $ = id => document.getElementById(id);
+  let state, selected, filter = 'all', sector = 0, cell = 0;
+  function load() { state = W.decode(localStorage.getItem(W.KEY)); }
+  function persist() { state.selected = selected; localStorage.setItem(W.KEY, W.encode(state)); }
+  function notify(text, error = false) { $('notice').textContent = text; $('notice').className = 'notice' + (error ? ' error' : ''); }
+  try { load(); } catch { notify('Не удалось прочитать сохранённые данные. Проверьте доступ браузера к хранилищу.', true); return; }
+  selected = Number(new URLSearchParams(location.search).get('order')) || state.selected;
+  if (!state.orders.some(o => o.id === selected)) selected = state.selected;
+  if (new URLSearchParams(location.search).has('order')) document.body.dataset.view = 'detail';
+  const current = () => state.orders.find(o => o.id === selected);
+  function element(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+  function choose(id) {
+    selected = id; document.body.dataset.view = 'detail';
+    history.replaceState(null, '', './prototype.html?order=' + id);
+    render();
+  }
+  function matches(o) {
+    const stage = W.orderStage(o);
+    if (filter === 'all') return true;
+    if (filter === 'active') return stage !== 'released';
+    if (filter === 'new') return o.made < o.n;
+    if (filter === 'made') return o.arrived < o.a.length;
+    if (filter === 'arrived') return o.placed < o.arrived;
+    return stage === filter;
+  }
+  function run(action, message) {
+    try { load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; action(); persist(); render(); notify(typeof message === 'function' ? message() : message); }
+    catch (e) { notify(e.message, true); }
+  }
+  function render() {
+    const o = current(), moving = state.orders.reduce((n, o) => n + o.a.length - o.arrived, 0), sorting = state.orders.reduce((n, o) => n + o.arrived - o.placed, 0);
+    $('order-count').textContent = '(' + state.orders.length + ')';
+    $('batch-counts').textContent = moving + ' готово к переносу · ' + sorting + ' ждёт раскладки';
+    $('batch-transfer').disabled = !moving; $('batch-place').disabled = !sorting;
+    $('generate').disabled = state.orders.length >= 60;
+    const visible = [...state.orders].sort((a, b) => Number(W.orderStage(a) === 'released') - Number(W.orderStage(b) === 'released')).filter(matches);
+    $('orders').replaceChildren(...visible.map(v => {
+      const b = element('button', undefined, 'order-button' + (W.orderStage(v) === 'released' ? ' released' : ''));
+      b.type = 'button'; b.setAttribute('aria-pressed', String(v.id === selected));
+      const dot = element('span', undefined, 'dot'); dot.style.background = W.color(state.orders, v.id); dot.setAttribute('aria-hidden', 'true');
+      const copy = element('span', undefined, 'order-copy'); copy.append(element('strong', 'Заказ №' + v.id + ' · ' + v.n + ' шт.'));
+      copy.append(element('span', W.orderLabels[W.orderStage(v)], 'small muted'));
+      copy.append(element('span', 'Отлито ' + v.made + ' · в сборке ' + v.arrived + ' · лежит ' + (v.placed - v.released), 'order-progress'));
+      b.append(dot, copy); b.onclick = () => choose(v.id); return b;
+    }));
+    if (!visible.length) $('orders').append(element('p', 'Здесь пока нет заказов. Измените фильтр или создайте новые.', 'empty'));
+    $('order-title').textContent = 'Заказ №' + o.id; $('order-dot').style.background = W.color(state.orders, o.id);
+    $('order-status').textContent = W.orderLabels[W.orderStage(o)];
+    $('order-description').textContent = o.n + ' пробников · отливание сразу печатает наклейку и сохраняет адрес в CRM';
+    $('make-count').textContent = o.made + ' / ' + o.n;
+    $('transfer-count').textContent = o.arrived + ' / ' + o.n;
+    $('place-count').textContent = (o.placed - o.released) + ' / ' + o.n;
+    for (const id of ['make-one', 'make-all']) $(id).disabled = o.made === o.n;
+    for (const id of ['transfer-one', 'transfer-all']) $(id).disabled = o.arrived === o.a.length;
+    for (const id of ['place-one', 'place-all']) $(id).disabled = o.placed === o.arrived;
+    $('repeat').disabled = !o.a.length; $('release').disabled = o.placed !== o.n || o.released === o.n;
+    const link = './crm.html?order=' + o.id; $('order-crm-link').href = link; $('open-crm').href = link;
+    $('order-cells').replaceChildren(...W.groups(o).map(g => {
+      const b = element('button', W.address(g.c) + ' · ' + g.placed + ' лежит' + (g.reserved ? ' · ' + g.reserved + ' резерв' : '') + (g.history ? ' · история ' + g.history : ''), 'btn address-btn');
+      b.type = 'button'; b.style.setProperty('--order-color', W.color(state.orders, o.id));
+      b.onclick = () => { if (g.c >= 0) openMap(g.c); else notify('Пробники направлены на резервную полку: ячейки нет.'); }; return b;
+    }));
+    if (!o.a.length) $('order-cells').append(element('span', 'Адреса появятся после отливания.', 'small muted'));
+    $('items').replaceChildren(...Array.from({ length: o.n }, (_, i) => {
+      const it = W.item(o, i), stage = W.itemStage(o, i), tr = element('tr'), name = element('td');
+      name.append(element('div', it.name, 'item-name'), element('div', it.id, 'item-id')); tr.append(name, element('td', it.ml + ' мл', 'volume'));
+      const status = element('td'); status.append(element('span', W.labels[stage], 'badge ' + stage)); tr.append(status);
+      const address = element('td');
+      if (i < o.a.length) { const b = element('button', W.address(o.a[i]), 'btn small'); b.type = 'button'; b.onclick = () => o.a[i] >= 0 ? openMap(o.a[i]) : notify('Резервная полка'); address.append(b); }
+      else address.textContent = '—';
+      tr.append(address); return tr;
+    }));
+    if ($('map-dialog').open) renderMap();
+  }
+  function openMap(c) { cell = c; sector = Math.floor(c / 48); renderMap(); if (!$('map-dialog').open) $('map-dialog').showModal(); }
+  function selectCell(c) {
+    cell = c; sector = Math.floor(c / 48); const v = W.occupancy(state.orders)[c];
+    if (v.id !== null) { choose(v.id); notify(W.address(c) + ': выбран заказ №' + v.id); }
+    renderMap();
+  }
+  function renderMap() {
+    const occ = W.occupancy(state.orders);
+    $('sector').value = String(sector);
+    $('cells').replaceChildren(...Array.from({ length: 48 }, (_, i) => {
+      const n = (11 - Math.floor(i / 4)) * 4 + i % 4, c = sector * 48 + n, v = occ[c];
+      const b = element('button', String(n + 1).padStart(2, '0'), 'cell' + (v.id === null ? '' : ' used'));
+      b.type = 'button'; b.setAttribute('aria-pressed', String(c === cell)); b.setAttribute('aria-label', W.address(c) + ', лежит ' + v.placed + ', резерв ' + (v.used - v.placed));
+      if (v.id !== null) { b.style.setProperty('--order-color', W.color(state.orders, v.id)); if (!v.placed) b.classList.add('reserved'); }
+      b.onclick = () => selectCell(c); return b;
+    }));
+    const v = occ[cell]; $('cell-title').textContent = W.address(cell) + ' · ' + v.placed + ' лежит · ' + (v.used - v.placed) + ' резерв';
+    const contents = [];
+    for (const o of state.orders) for (let i = o.released; i < o.a.length; i++) if (o.a[i] === cell) {
+      const it = W.item(o, i), row = element('div', undefined, 'cell-item');
+      row.append(element('strong', it.name + ' · ' + it.ml + ' мл'), element('div', 'Заказ №' + o.id + ' / ' + it.id, 'small muted'), element('div', i < o.placed ? 'Лежит в ячейке' : 'Резерв · ' + (i < o.arrived ? 'ожидает раскладки' : 'ещё в цеху отливания'), 'small'));
+      contents.push(row);
+    }
+    $('cell-items').replaceChildren(...contents);
+    if (!contents.length) $('cell-items').append(element('p', 'Ячейка свободна. Исторические назначения доступны в CRM.', 'muted'));
+    $('overview').innerHTML = '<defs><pattern id="reserved" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0L2 2" stroke="var(--surface)" stroke-width=".8"/></pattern></defs>' + occ.map((v, c) => {
+      const [x, y] = W.xy(c), pos = 'x="' + x * 4 + '" y="' + (11 - y) * 4 + '" width="4" height="4"';
+      return '<rect ' + pos + ' data-cell="' + c + '" fill="' + (v.id === null ? 'var(--soft)' : W.color(state.orders, v.id)) + '" stroke="var(--surface)" stroke-width=".4"/>' + (v.used && !v.placed ? '<rect ' + pos + ' fill="url(#reserved)" pointer-events="none"/>' : '');
+    }).join('');
+  }
+  for (const type of ['make', 'transfer', 'place']) for (const all of [false, true]) {
+    $(type + (all ? '-all' : '-one')).onclick = () => run(() => W.act(state, type, selected, all), {
+      make: 'Отлито. Наклейки напечатаны, адреса сохранены в CRM, места зарезервированы.',
+      transfer: 'Пробники поступили в отдел сборки и ждут раскладки.',
+      place: 'Пробники физически размещены по адресам наклеек.'
+    }[type]);
+  }
+  $('generate-count').oninput = () => { $('generate').textContent = 'Создать ' + ($('generate-count').value || 'N') + ' заказов'; };
+  $('generate').onclick = () => run(() => { W.generate(state, Number($('generate-count').value)); selected = state.selected; filter = 'all'; $('order-filter').value = filter; document.body.dataset.view = 'detail'; }, 'Новые заказы созданы. Выберите действие «Отлить весь заказ».');
+  $('order-filter').onchange = () => { filter = $('order-filter').value; render(); };
+  $('release').onclick = () => run(() => W.act(state, 'release', selected), 'Ячейки освобождены. Адреса и позиции остались в истории CRM.');
+  $('repeat').onclick = () => { const o = current(); notify('Повтор наклейки: №' + o.id + ', пробник ' + o.a.length + ' → ' + W.address(o.a.at(-1)) + '. Назначение не меняется.'); };
+  for (const type of ['transfer', 'place']) $('batch-' + type).onclick = () => run(() => { for (const o of state.orders) W.act(state, type, o.id, true); }, type === 'transfer' ? 'Общая пачка всех заказов принесена в отдел сборки.' : 'Общая пачка разложена по ячейкам.');
+  $('back-queue').onclick = () => { document.body.dataset.view = 'queue'; };
+  $('show-map').onclick = () => openMap(current().a.find(c => c >= 0) ?? cell);
+  $('close-map').onclick = () => $('map-dialog').close();
+  $('show-rules').onclick = () => $('rules-dialog').showModal(); $('close-rules').onclick = () => $('rules-dialog').close();
+  $('sector').replaceChildren(...Array.from({ length: 20 }, (_, i) => { const o = element('option', String.fromCharCode(65 + i)); o.value = i; return o; }));
+  $('sector').onchange = () => { sector = Number($('sector').value); cell = sector * 48; renderMap(); };
+  $('overview').onclick = e => { const c = e.target.getAttribute('data-cell'); if (c !== null) selectCell(Number(c)); };
+  window.addEventListener('storage', e => { if (e.key === W.KEY) { try { load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); notify('Данные обновлены из другой вкладки.'); } catch { notify('Не удалось обновить сохранённые данные.', true); } } });
+  window.addEventListener('pageshow', () => { try { load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); } catch { notify('Не удалось прочитать сохранённые данные.', true); } });
+  render(); notify('Выберите заказ слева. Отливание, печать наклейки и назначение адреса — одно действие.');
+})();

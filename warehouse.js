@@ -1,0 +1,86 @@
+(function (root) {
+  'use strict';
+  const KEY = 'cell-placement-prototype-v1';
+  const names = ['Dior Sauvage', 'Chanel Chance', 'Tom Ford Oud Wood', 'Byredo Blanche', 'MFK Baccarat Rouge 540', 'Le Labo Santal 33', 'Xerjoff Erba Pura', 'Jo Malone Wood Sage'];
+  const palette = ['#2671d5', '#d97910', '#189c78', '#b650bc', '#d45160', '#708523', '#795bd3', '#087f9b', '#b26b47', '#ce4d91', '#52773c', '#596b99'];
+  function fresh(id, n) { return { id, n, made: 0, a: [], arrived: 0, placed: 0, released: 0 }; }
+  function address(c) { return c < 0 ? 'Резервная полка' : String.fromCharCode(65 + Math.floor(c / 48)) + '-' + String(c % 48 + 1).padStart(2, '0'); }
+  function xy(c) { return [Math.floor(c / 48) * 4 + c % 4, Math.floor(c % 48 / 4)]; }
+  function occupancy(orders) {
+    const cells = Array.from({ length: 960 }, () => ({ id: null, used: 0, placed: 0 }));
+    for (const o of orders) for (let i = o.released; i < o.a.length; i++) {
+      const c = o.a[i];
+      if (c >= 0) { cells[c].id = o.id; cells[c].used++; if (i < o.placed) cells[c].placed++; }
+    }
+    return cells;
+  }
+  function assign(o, orders) {
+    const cells = occupancy(orders), mine = [...new Set(o.a.slice(o.released).filter(c => c >= 0))];
+    let c = mine.find(c => cells[c].used < 10);
+    if (c === undefined) {
+      const free = cells.flatMap((v, i) => v.id === null ? [i] : []);
+      if (mine.length) {
+        const distance = c => { const [x, y] = xy(c); return Math.min(...mine.map(v => { const [xx, yy] = xy(v); return Math.abs(x - xx) + Math.abs(y - yy); })); };
+        free.sort((a, b) => distance(a) - distance(b) || a - b);
+      }
+      c = free[0] ?? -1;
+    }
+    o.a.push(c);
+  }
+  function validOrder(o) {
+    return o && Number.isInteger(o.id) && o.id > 0 && Number.isInteger(o.n) && o.n > 0 && o.n <= 100 && Array.isArray(o.a) && o.a.every(c => Number.isInteger(c) && c >= -1 && c < 960) && [o.made, o.arrived, o.placed, o.released].every(Number.isInteger) && o.released >= 0 && o.released <= o.placed && o.placed <= o.arrived && o.arrived <= o.a.length && o.a.length <= o.made && o.made <= o.n;
+  }
+  function decode(raw) {
+    if (!raw) return { v: 2, orders: [fresh(101, 23)], selected: 101, sector: 0 };
+    const wrapper = JSON.parse(raw), s = wrapper.privateContent || wrapper;
+    if (![1, 2].includes(s.v) || !Array.isArray(s.orders) || !s.orders.length || s.orders.length > 60) throw new Error('Не удалось прочитать сохранённые заказы. Данные не перезаписаны.');
+    const orders = s.orders.map(o => s.v === 1 ? { ...o, made: o.a.length, arrived: o.a.length, placed: o.a.length } : { ...o, a: [...o.a] });
+    if (!orders.every(validOrder) || new Set(orders.map(o => o.id)).size !== orders.length) throw new Error('Сохранённые заказы содержат некорректные данные.');
+    const owners = new Map(), used = new Map();
+    for (const o of orders) for (const c of o.a.slice(o.released)) if (c >= 0) {
+      if (owners.has(c) && owners.get(c) !== o.id) throw new Error('Конфликт сохранённых назначений ячеек.');
+      owners.set(c, o.id); used.set(c, (used.get(c) || 0) + 1);
+      if (used.get(c) > 10) throw new Error('В сохранённых данных превышена вместимость ячейки.');
+    }
+    for (const o of orders) while (o.a.length < o.made) assign(o, orders);
+    return { v: 2, orders, selected: orders.some(o => o.id === s.selected) ? s.selected : orders[0].id, sector: s.sector || 0 };
+  }
+  function encode(s) { return JSON.stringify({ privateContent: { v: 2, orders: s.orders, selected: s.selected, sector: s.sector || 0 } }); }
+  function item(o, i) { return { id: o.id + '-' + String(i + 1).padStart(3, '0'), name: names[(o.id + i) % names.length], ml: [2, 3, 5, 10][(o.id * 3 + i) % 4] }; }
+  function itemStage(o, i) { return i < o.released ? 'released' : i < o.placed ? 'placed' : i < o.arrived ? 'arrived' : i < o.a.length ? 'made' : 'new'; }
+  const labels = { released: 'Освобождён · история', placed: 'В ячейке', arrived: 'В сборке · ждёт раскладки', made: 'Отлит · наклейка готова', new: 'Ожидает отливания' };
+  function orderStage(o) {
+    if (o.released === o.n) return 'released';
+    if (o.placed === o.n) return 'placed';
+    if (o.arrived > o.placed) return 'arrived';
+    if (o.a.length > o.arrived) return 'made';
+    return 'new';
+  }
+  const orderLabels = { released: 'Освобождён', placed: 'Разложен по ячейкам', arrived: 'Ожидает раскладки', made: 'Ожидает перемещения', new: 'В отливание' };
+  function color(orders, id) { const i = orders.findIndex(o => o.id === id); return palette[i] || 'hsl(' + ((i * 137.508) % 360).toFixed(2) + ' 58% 48%)'; }
+  function groups(o) {
+    const result = new Map();
+    o.a.forEach((c, i) => { const g = result.get(c) || { c, reserved: 0, placed: 0, history: 0 }; if (i < o.released) g.history++; else if (i < o.placed) g.placed++; else g.reserved++; result.set(c, g); });
+    return [...result.values()];
+  }
+  function act(s, type, id, all) {
+    const o = s.orders.find(o => o.id === id);
+    if (!o) throw new Error('Заказ не найден.');
+    if (type === 'make') { o.made = all ? o.n : Math.min(o.n, o.made + 1); while (o.a.length < o.made) assign(o, s.orders); }
+    else if (type === 'transfer') o.arrived = all ? o.a.length : Math.min(o.a.length, o.arrived + 1);
+    else if (type === 'place') o.placed = all ? o.arrived : Math.min(o.arrived, o.placed + 1);
+    else if (type === 'release') { if (o.placed !== o.n) throw new Error('Сначала разложите весь заказ.'); o.released = o.placed; }
+    else throw new Error('Неизвестная операция.');
+  }
+  function generate(s, n) {
+    if (!Number.isInteger(n) || n < 1 || n > 20) throw new Error('Укажите от 1 до 20 заказов.');
+    if (s.orders.length + n > 60) throw new Error('В прототипе максимум 60 заказов. Сейчас доступно: ' + (60 - s.orders.length) + '.');
+    let id = Math.max(...s.orders.map(o => o.id)) + 1;
+    const first = id;
+    for (let i = 0; i < n; i++, id++) s.orders.push(fresh(id, 3 + (id * 17) % 28));
+    s.selected = first;
+  }
+  const api = { KEY, fresh, address, xy, occupancy, decode, encode, item, itemStage, labels, orderStage, orderLabels, color, groups, act, generate };
+  root.Warehouse = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(globalThis);
