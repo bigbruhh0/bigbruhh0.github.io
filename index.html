@@ -1,31 +1,28 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Прототип процесса отливания, перемещения и размещения пробников по ячейкам.">
-  <title>Allure — прототипы</title>
-  <style>
-    :root{color-scheme:light dark;--bg:light-dark(#f5f6f8,#15191e);--ink:light-dark(#202b38,#eef1f6);--secondary:light-dark(#536174,#b5c0ce);--line:light-dark(#d4dce5,#404b59);--surface:light-dark(#fff,#20262e);--button:light-dark(#253d54,#d5e4f2);--button-text:light-dark(#fff,#172533)}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",sans-serif;min-height:100dvh;display:flex;flex-direction:column}
-    header,main,footer{width:min(100% - 48px,1040px);margin-inline:auto}header{padding-block:28px;border-bottom:1px solid var(--line);font-size:20px;font-weight:600}main{flex:1;display:grid;align-content:center;padding-block:64px}.intro{max-width:680px}h1{font-size:clamp(32px,5vw,54px);line-height:1.15;letter-spacing:-.03em;font-weight:600;margin:0 0 24px}p{color:var(--secondary);max-width:580px;margin:0 0 28px}.launch{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;background:var(--button);color:var(--button-text);border-radius:8px;text-decoration:none;font-weight:600}.launch:hover{filter:brightness(1.12)}a:focus-visible{outline:3px solid #3e8ae6;outline-offset:4px}.process{display:flex;gap:12px;flex-wrap:wrap;margin-top:40px;padding-top:24px;border-top:1px solid var(--line);font-size:14px}.process span{background:var(--surface);padding:8px 14px;border-radius:6px}.note{font-size:13px;margin:18px 0 0}footer{padding-block:22px;border-top:1px solid var(--line);font-size:13px;color:var(--secondary)}@media(max-width:480px){header,main,footer{width:calc(100% - 32px)}main{padding-block:40px}.process{gap:8px;margin-top:28px}.launch{width:100%}}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Прототип размещения пробников и предварительная архитектура на согласование.">
+<title>Allure — процесс и архитектура</title>
+<link rel="stylesheet" href="./overview.css">
 </head>
 <body>
-  <header>Allure / Прототипы</header>
-  <main>
-    <section class="intro" aria-labelledby="title">
-      <h1 id="title">Размещение пробников по ячейкам</h1>
-      <p>Проверьте путь заказа от отливания и назначения адреса в CRM до переноса в отдел сборки и раскладывания по ячейкам.</p>
-      <a class="launch" href="./prototype.html">Открыть прототип</a>
-      <p class="note">Демонстрационные данные. CRM и печать имитируются.</p>
-      <div class="process" aria-label="Этапы процесса">
-        <span>1. Отливание и наклейка</span>
-        <span>2. Перемещение в сборку</span>
-        <span>3. Сортировка по ячейкам</span>
-      </div>
-    </section>
-  </main>
-  <footer>Состояние прототипа сохраняется в вашем браузере.</footer>
-</body>
-</html>
+<header class="site-header"><a class="brand" href="./index.html">Allure <span>/ организация сборки</span></a><span class="draft">Предварительно · на согласование</span></header>
+<main>
+<section class="intro" aria-labelledby="title"><div><h1 id="title">Как будет работать размещение пробников</h1><p>Два цеха, общая схема ячеек и понятный путь каждого заказа.</p></div><a class="launch" href="./prototype.html">Открыть прототип <span aria-hidden="true">↗</span></a></section>
+<section class="architecture" aria-labelledby="architecture-title">
+<div class="section-heading"><div><h2 id="architecture-title">Предлагаемая архитектура</h2><p>Это проект будущей системы. Сейчас прототип работает только в вашем браузере.</p></div><span class="legend"><i aria-hidden="true"></i> Обмен данными</span></div>
+<div class="system-map">
+<div class="stations"><article class="node workstation"><span class="eyebrow">Рабочее место 01</span><h3>Цех отливания</h3><p>Сотрудник отливает пробники. Система назначает адреса и выдаёт задание на печать наклеек.</p></article><article class="node workstation"><span class="eyebrow">Рабочее место 02</span><h3>Отдел сборки</h3><p>Сотрудник принимает пачку, раскладывает пробники по адресам, затем собирает выбранный заказ.</p></article></div>
+<div class="connection"><span>Действия сотрудников</span><b aria-hidden="true">⇄</b><span>Адреса и этапы</span></div>
+<div class="core"><article class="node server"><span class="eyebrow">Один общий центр</span><h3>Сервер с логикой</h3><p>Решает, куда положить пробник, и синхронизирует действия обоих цехов.</p><ul><li>Назначает и резервирует ячейки</li><li>Следит за вместимостью и занятостью</li><li>Обрабатывает перенос и раскладку пачки</li><li>Освобождает места при сборке заказа</li></ul></article><div class="database"><span class="db-symbol" aria-hidden="true"></span><div><h3>Общее хранилище данных</h3><p>Заказы, содержимое ячеек и история действий. Оба цеха видят одно состояние.</p></div></div></div>
+<div class="connection"><span>Задания и обновления</span><b aria-hidden="true">⇄</b><span>Результаты выполнения</span></div>
+<div class="integrations"><article class="node"><span class="eyebrow">Учёт заказов</span><h3>CRM</h3><p>Передаёт заказы. Получает адрес каждой позиции и согласованные изменения статусов.</p></article><article class="node"><span class="eyebrow">В цеху отливания</span><h3>Принтер наклеек</h3><p>Печатает позицию и её адрес при отливании. Повтор наклейки сохраняет тот же адрес.</p></article></div>
+</div>
+<p class="principle"><strong>Если сотрудники работают одновременно:</strong> сервер закрепляет место за одним заказом, чтобы два человека не заняли одну ячейку. При ошибке CRM или печати показывает незавершённое действие и позволяет повторить его.</p>
+</section>
+<section class="physical" aria-labelledby="physical-title"><div class="section-heading"><h2 id="physical-title">Как физически идут пробники</h2><span class="muted">Отдельно от обмена данными</span></div><ol class="journey"><li><span>1</span><div><strong>Отлить + наклеить</strong><small>Адрес уже зарезервирован</small></div></li><li><span>2</span><div><strong>Принести пачку</strong><small>Все полностью отлитые заказы</small></div></li><li><span>3</span><div><strong>Разложить пачку</strong><small>По адресам с наклеек</small></div></li><li><span>4</span><div><strong>Собрать заказ</strong><small>Ячейки сразу свободны</small></div></li><li class="pending"><span>5</span><div><strong>Отправить</strong><small>Этап ещё не моделируется</small></div></li></ol></section>
+<details class="decisions"><summary>Что ещё нужно утвердить <span>4 вопроса</span></summary><div class="decision-grid"><p><strong>Статусы CRM.</strong> Что меняем при сборке, а что — только при отправке? «Собран» пока обозначает только физическую сборку в прототипе.</p><p><strong>Правила ячеек.</strong> Приоритеты зон, поиск соседних мест и действия, когда свободных ячеек нет.</p><p><strong>Размещение сервера.</strong> Где он работает, как цеха подключаются и что делать при отсутствии связи.</p><p><strong>Печать и сверка.</strong> Какой принтер используется, как подтверждаем печать, приёмку и правильность раскладки.</p></div></details>
+</main>
+<footer><span>Схема для обсуждения: сервер, общая база и интеграции пока не реализованы.</span><a href="./crm.html">Посмотреть демо CRM →</a></footer>
+</body></html>

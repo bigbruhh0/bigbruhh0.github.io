@@ -12,12 +12,12 @@
     const o = state.orders.find(o => o.id === selected);
     $('crm-title').textContent = 'Заказ №' + o.id; $('crm-status').textContent = W.orderLabels[W.orderStage(o)];
     $('crm-total').textContent = state.orders.length + ' заказов';
-    $('crm-subtitle').textContent = o.n + ' физических пробников · адрес хранится в свойстве позиции warehouse_bin';
+    $('crm-subtitle').textContent = o.n + ' пробников · этапы показаны для прототипа; соответствие статусам реальной CRM ещё нужно согласовать';
     $('crm-summary').replaceChildren(...[
       'Отлито: ' + o.made,
       'Поступило в сборку: ' + o.arrived,
       'В ячейках: ' + (o.placed - o.released),
-      'История: ' + o.released
+      'В собранном заказе: ' + o.released
     ].map(text => el('span', text)));
     $('crm-work-order').href = $('back-workbench').href = './prototype.html?order=' + o.id;
     const orders = [...state.orders].sort((a, b) => Number(W.orderStage(a) === 'released') - Number(W.orderStage(b) === 'released')).filter(v => orderFilter === 'all' || (orderFilter === 'released' ? W.orderStage(v) === 'released' : W.orderStage(v) !== 'released'));

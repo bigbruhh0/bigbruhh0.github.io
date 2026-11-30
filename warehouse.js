@@ -48,7 +48,7 @@
   function encode(s) { return JSON.stringify({ privateContent: { v: 2, orders: s.orders, selected: s.selected, sector: s.sector || 0 } }); }
   function item(o, i) { return { id: o.id + '-' + String(i + 1).padStart(3, '0'), name: names[(o.id + i) % names.length], ml: [2, 3, 5, 10][(o.id * 3 + i) % 4] }; }
   function itemStage(o, i) { return i < o.released ? 'released' : i < o.placed ? 'placed' : i < o.arrived ? 'arrived' : i < o.a.length ? 'made' : 'new'; }
-  const labels = { released: 'Освобождён · история', placed: 'В ячейке', arrived: 'В сборке · ждёт раскладки', made: 'Отлит · наклейка готова', new: 'Ожидает отливания' };
+  const labels = { released: 'В собранном заказе', placed: 'В ячейке', arrived: 'В сборке · ждёт раскладки', made: 'Отлит · наклейка готова', new: 'Ожидает отливания' };
   function orderStage(o) {
     if (o.released === o.n) return 'released';
     if (o.placed === o.n) return 'placed';
@@ -57,7 +57,7 @@
     if (o.a.length > o.arrived) return 'made';
     return 'new';
   }
-  const orderLabels = { released: 'Освобождён', placed: 'Разложен по ячейкам', arrived: 'Ожидает раскладки', made: 'Ожидает перемещения', new: 'В отливание' };
+  const orderLabels = { released: 'Собран · ждёт отправки', placed: 'Разложен по ячейкам', arrived: 'Ожидает раскладки', made: 'Ожидает перемещения', new: 'В отливание' };
   function color(orders, id) { const i = orders.findIndex(o => o.id === id); return palette[i] || 'hsl(' + ((i * 137.508) % 360).toFixed(2) + ' 58% 48%)'; }
   function groups(o) {
     const result = new Map();
@@ -70,7 +70,8 @@
     if (type === 'make') { o.made = all ? o.n : Math.min(o.n, o.made + 1); while (o.a.length < o.made) assign(o, s.orders); }
     else if (type === 'transfer') o.arrived = all ? o.a.length : Math.min(o.a.length, o.arrived + 1);
     else if (type === 'place') o.placed = all ? o.arrived : Math.min(o.arrived, o.placed + 1);
-    else if (type === 'release') { if (o.placed !== o.n) throw new Error('Сначала разложите весь заказ.'); o.released = o.placed; }
+    // Keep the stored released counter and legacy action compatible with existing browser data.
+    else if (type === 'collect' || type === 'release') { if (o.placed !== o.n) throw new Error('Собрать можно только полностью разложенный заказ.'); o.released = o.placed; }
     else throw new Error('Неизвестная операция.');
   }
   function generate(s, n) {

@@ -15,7 +15,7 @@ test('pouring prints and reserves immediately, but does not place the sample', (
   assert.equal(W.itemStage(o, 0), 'arrived');
   W.act(s, 'place', o.id, true);
   assert.equal(W.itemStage(o, 0), 'placed');
-  assert.throws(() => W.act(s, 'release', o.id));
+  assert.throws(() => W.act(s, 'collect', o.id));
 });
 
 test('capacity and exclusive ownership survive interleaved orders', () => {
@@ -52,15 +52,25 @@ test('batch transfer includes only fully poured orders, then sorts every arrived
   assert.deepEqual(W.batchAct(s, 'place'), { orders: 0, samples: 0 });
 });
 
-test('release preserves CRM history, is idempotent and allows cell reuse', () => {
+test('collecting a chosen order frees only its cells and preserves history', () => {
   const s = W.decode(null), o = s.orders[0];
   for (const stage of ['make', 'transfer', 'place']) W.act(s, stage, o.id, true);
+  W.generate(s, 1); const other = s.orders.at(-1);
+  for (const stage of ['make', 'transfer', 'place']) W.act(s, stage, other.id, true);
+  const otherAddresses = [...other.a];
   const addresses = [...o.a], item = W.item(o, 0);
-  W.act(s, 'release', o.id); W.act(s, 'release', o.id);
+  W.act(s, 'collect', o.id); W.act(s, 'collect', o.id);
   assert.deepEqual(o.a, addresses);
   assert.deepEqual(W.item(o, 0), item);
   assert.equal(W.itemStage(o, 0), 'released');
-  assert.equal(W.occupancy(s.orders).filter(c => c.used).length, 0);
+  assert.equal(W.orderStage(o), 'released');
+  assert.equal(W.orderLabels[W.orderStage(o)], 'Собран · ждёт отправки');
+  assert(addresses.every(c => W.occupancy(s.orders)[c].id === null));
+  assert(otherAddresses.every(c => W.occupancy(s.orders)[c].id === other.id));
+  assert.equal(other.released, 0);
+  const restored = W.decode(W.encode(s));
+  assert.equal(restored.orders[0].released, o.n);
+  assert.deepEqual(restored.orders[0].a, addresses);
   W.generate(s, 1); const next = s.orders.at(-1);
   W.act(s, 'make', next.id, false);
   assert.equal(next.a[0], addresses[0]);

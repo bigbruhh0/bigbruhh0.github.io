@@ -80,12 +80,14 @@
     if (!visible.length) $('orders').append(element('p', 'Здесь пока нет заказов. Измените фильтр или создайте новые.', 'empty'));
     $('order-title').textContent = 'Заказ №' + o.id; $('order-dot').style.background = W.color(state.orders, o.id);
     $('order-status').textContent = W.orderLabels[W.orderStage(o)];
-    $('order-description').textContent = o.n + ' пробников · отливание сразу печатает наклейку и сохраняет адрес в CRM';
+    $('order-description').textContent = o.n + ' пробников · ' + (o.released === o.n ? 'Собран: ячейки свободны. Отправка ещё не подтверждена.' : o.placed === o.n ? 'Можно собрать заказ: забрать все пробники из ячеек. Места освободятся.' : 'Сборка заказа станет доступна после полной раскладки.');
     $('make-count').textContent = o.made + ' / ' + o.n;
     $('transfer-count').textContent = o.arrived + ' / ' + o.n;
-    $('place-count').textContent = (o.placed - o.released) + ' / ' + o.n;
+    $('place-count').textContent = o.placed + ' / ' + o.n;
     for (const id of ['make-one', 'make-all']) $(id).disabled = o.made === o.n;
-    $('repeat').disabled = !o.a.length; $('release').disabled = o.placed !== o.n || o.released === o.n;
+    $('repeat').disabled = !o.a.length; $('collect').disabled = o.placed !== o.n || o.released === o.n;
+    $('collect').textContent = o.released === o.n ? 'Заказ собран' : 'Собрать заказ';
+    $('collect').title = o.released === o.n ? 'Ячейки уже свободны. Отправка — отдельный этап.' : o.placed !== o.n ? 'Сначала разложите все пробники заказа по ячейкам' : 'Забрать все пробники выбранного заказа и освободить его ячейки';
     const link = './crm.html?order=' + o.id; $('order-crm-link').href = link; $('open-crm').href = link;
     $('order-cells').replaceChildren(...W.groups(o).map(g => {
       const b = element('button', W.address(g.c) + ' · ' + g.placed + ' лежит' + (g.reserved ? ' · ' + g.reserved + ' резерв' : '') + (g.history ? ' · история ' + g.history : ''), 'btn address-btn');
@@ -151,7 +153,7 @@
   $('generate-count').oninput = () => { $('generate').textContent = 'Создать ' + ($('generate-count').value || 'N') + ' заказов'; };
   $('generate').onclick = () => run(() => { W.generate(state, Number($('generate-count').value)); selected = state.selected; filter = 'all'; $('order-filter').value = filter; document.body.dataset.view = 'detail'; }, 'Новые заказы созданы. Выберите действие «Отлить весь заказ».');
   $('order-filter').onchange = () => { filter = $('order-filter').value; render(); };
-  $('release').onclick = () => run(() => W.act(state, 'release', selected), 'Ячейки освобождены. Адреса и позиции остались в истории CRM.');
+  $('collect').onclick = () => run(() => W.act(state, 'collect', selected), 'Заказ №' + selected + ' собран. Ячейки свободны, адреса сохранены в истории. Отправка не подтверждена.');
   $('repeat').onclick = () => { const o = current(); notify('Повтор наклейки: №' + o.id + ', пробник ' + o.a.length + ' → ' + W.address(o.a.at(-1)) + '. Назначение не меняется.'); };
   for (const type of ['transfer', 'place']) $('batch-' + type).onclick = () => {
     let result;
