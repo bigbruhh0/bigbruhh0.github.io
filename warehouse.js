@@ -52,6 +52,7 @@
   function orderStage(o) {
     if (o.released === o.n) return 'released';
     if (o.placed === o.n) return 'placed';
+    if (o.made < o.n) return 'new';
     if (o.arrived > o.placed) return 'arrived';
     if (o.a.length > o.arrived) return 'made';
     return 'new';
@@ -80,7 +81,18 @@
     for (let i = 0; i < n; i++, id++) s.orders.push(fresh(id, 3 + (id * 17) % 28));
     s.selected = first;
   }
-  const api = { KEY, fresh, address, xy, occupancy, decode, encode, item, itemStage, labels, orderStage, orderLabels, color, groups, act, generate };
+  function batchOrders(s, type) {
+    if (type === 'transfer') return s.orders.filter(o => o.made === o.n && o.arrived < o.a.length);
+    if (type === 'place') return s.orders.filter(o => o.placed < o.arrived);
+    throw new Error('Неизвестный этап пачки.');
+  }
+  function batchAct(s, type) {
+    const orders = batchOrders(s, type);
+    const samples = orders.reduce((n, o) => n + (type === 'transfer' ? o.a.length - o.arrived : o.arrived - o.placed), 0);
+    for (const o of orders) act(s, type, o.id, true);
+    return { orders: orders.length, samples };
+  }
+  const api = { KEY, fresh, address, xy, occupancy, decode, encode, item, itemStage, labels, orderStage, orderLabels, color, groups, act, generate, batchOrders, batchAct };
   root.Warehouse = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

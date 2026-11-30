@@ -30,6 +30,28 @@ test('capacity and exclusive ownership survive interleaved orders', () => {
   assert.equal(new Set(s.orders[0].a).size, 3);
 });
 
+test('batch transfer includes only fully poured orders, then sorts every arrived sample', () => {
+  const s = W.decode(null); W.generate(s, 3);
+  const [partial, ready, second, untouched] = s.orders;
+  W.act(s, 'make', partial.id, false);
+  W.act(s, 'make', ready.id, true);
+  W.act(s, 'make', second.id, true);
+  assert.equal(W.orderStage(partial), 'new');
+  assert.deepEqual(W.batchOrders(s, 'transfer').map(o => o.id), [ready.id, second.id]);
+  assert.deepEqual(W.batchAct(s, 'transfer'), { orders: 2, samples: ready.n + second.n });
+  assert.equal(partial.arrived, 0);
+  assert.equal(ready.arrived, ready.n);
+  assert.equal(second.arrived, second.n);
+  assert.equal(untouched.arrived, 0);
+  assert.equal(ready.placed, 0);
+  assert.deepEqual(W.batchAct(s, 'place'), { orders: 2, samples: ready.n + second.n });
+  assert.equal(ready.placed, ready.n);
+  assert.equal(second.placed, second.n);
+  assert.equal(partial.placed, 0);
+  assert.deepEqual(W.batchAct(s, 'transfer'), { orders: 0, samples: 0 });
+  assert.deepEqual(W.batchAct(s, 'place'), { orders: 0, samples: 0 });
+});
+
 test('release preserves CRM history, is idempotent and allows cell reuse', () => {
   const s = W.decode(null), o = s.orders[0];
   for (const stage of ['make', 'transfer', 'place']) W.act(s, stage, o.id, true);

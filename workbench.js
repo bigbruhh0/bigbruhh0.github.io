@@ -49,7 +49,7 @@
     if (filter === 'all') return true;
     if (filter === 'active') return stage !== 'released';
     if (filter === 'new') return o.made < o.n;
-    if (filter === 'made') return o.arrived < o.a.length;
+    if (filter === 'made') return o.made === o.n && o.arrived < o.a.length;
     if (filter === 'arrived') return o.placed < o.arrived;
     return stage === filter;
   }
@@ -58,9 +58,13 @@
     catch (e) { notify(e.message, true); }
   }
   function render() {
-    const o = current(), moving = state.orders.reduce((n, o) => n + o.a.length - o.arrived, 0), sorting = state.orders.reduce((n, o) => n + o.arrived - o.placed, 0);
+    const o = current(), toTransfer = W.batchOrders(state, 'transfer'), toPlace = W.batchOrders(state, 'place');
+    const moving = toTransfer.reduce((n, o) => n + o.a.length - o.arrived, 0), sorting = toPlace.reduce((n, o) => n + o.arrived - o.placed, 0);
     $('order-count').textContent = '(' + state.orders.length + ')';
-    $('batch-counts').textContent = moving + ' готово к переносу · ' + sorting + ' ждёт раскладки';
+    $('batch-counts').textContent = 'Заказов: ' + toTransfer.length + ' · пробников: ' + moving;
+    $('sort-counts').textContent = 'Заказов: ' + toPlace.length + ' · пробников: ' + sorting;
+    $('batch-transfer-list').textContent = toTransfer.length ? toTransfer.map(o => '№' + o.id).join(', ') : 'Полностью отлитые заказы появятся здесь';
+    $('batch-place-list').textContent = toPlace.length ? toPlace.map(o => '№' + o.id).join(', ') : 'Сначала принесите пачку в отдел сборки';
     $('batch-transfer').disabled = !moving; $('batch-place').disabled = !sorting;
     $('generate').disabled = state.orders.length >= 60;
     const visible = [...state.orders].sort((a, b) => Number(W.orderStage(a) === 'released') - Number(W.orderStage(b) === 'released')).filter(matches);
@@ -81,8 +85,6 @@
     $('transfer-count').textContent = o.arrived + ' / ' + o.n;
     $('place-count').textContent = (o.placed - o.released) + ' / ' + o.n;
     for (const id of ['make-one', 'make-all']) $(id).disabled = o.made === o.n;
-    for (const id of ['transfer-one', 'transfer-all']) $(id).disabled = o.arrived === o.a.length;
-    for (const id of ['place-one', 'place-all']) $(id).disabled = o.placed === o.arrived;
     $('repeat').disabled = !o.a.length; $('release').disabled = o.placed !== o.n || o.released === o.n;
     const link = './crm.html?order=' + o.id; $('order-crm-link').href = link; $('open-crm').href = link;
     $('order-cells').replaceChildren(...W.groups(o).map(g => {
@@ -139,7 +141,7 @@
       return '<rect ' + pos + ' data-cell="' + c + '" fill="' + (v.id === null ? 'var(--soft)' : W.color(state.orders, v.id)) + '" stroke="var(--surface)" stroke-width=".4"/>' + (v.used && !v.placed ? '<rect ' + pos + ' fill="url(#reserved)" pointer-events="none"/>' : '');
     }).join('');
   }
-  for (const type of ['make', 'transfer', 'place']) for (const all of [false, true]) {
+  for (const type of ['make']) for (const all of [false, true]) {
     $(type + (all ? '-all' : '-one')).onclick = () => run(() => W.act(state, type, selected, all), {
       make: 'Отлито. Наклейки напечатаны, адреса сохранены в CRM, места зарезервированы.',
       transfer: 'Пробники поступили в отдел сборки и ждут раскладки.',
@@ -151,7 +153,10 @@
   $('order-filter').onchange = () => { filter = $('order-filter').value; render(); };
   $('release').onclick = () => run(() => W.act(state, 'release', selected), 'Ячейки освобождены. Адреса и позиции остались в истории CRM.');
   $('repeat').onclick = () => { const o = current(); notify('Повтор наклейки: №' + o.id + ', пробник ' + o.a.length + ' → ' + W.address(o.a.at(-1)) + '. Назначение не меняется.'); };
-  for (const type of ['transfer', 'place']) $('batch-' + type).onclick = () => run(() => { for (const o of state.orders) W.act(state, type, o.id, true); }, type === 'transfer' ? 'Общая пачка всех заказов принесена в отдел сборки.' : 'Общая пачка разложена по ячейкам.');
+  for (const type of ['transfer', 'place']) $('batch-' + type).onclick = () => {
+    let result;
+    run(() => { result = W.batchAct(state, type); }, () => (type === 'transfer' ? 'В сборку перенесена пачка: ' : 'Разложена пачка: ') + 'заказов — ' + result.orders + ', пробников — ' + result.samples + '.');
+  };
   $('back-queue').onclick = () => { document.body.dataset.view = 'queue'; };
   $('show-map').onclick = () => openMap(latestChangedCell ?? current().a.find(c => c >= 0) ?? cell);
   $('view-map-update').onclick = () => openMap(latestChangedCell ?? cell);

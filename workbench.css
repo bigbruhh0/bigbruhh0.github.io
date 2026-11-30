@@ -26,3 +26,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 @media(max-width:760px){.map-toast{right:12px;bottom:48px;width:min(340px,calc(100vw - 24px));padding:12px}}
 
 .cell-owner{padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--line)}.cell-owner .btn{width:100%}
+
+.batch-area{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.batch-operation{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--soft);border-radius:8px;min-width:0}.batch-operation h2{font-size:14px}.batch-operation h2 span{display:block;font-weight:400}.batch-operation>div{min-width:0}.batch-orders{max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}.batch-operation .btn{font-size:12px;white-space:normal;max-width:200px}.batch-hint{max-width:210px}
+@media(max-width:1000px){.batch-operation{align-items:stretch;flex-direction:column;gap:6px;padding:10px}.batch-operation .btn{max-width:none;min-height:32px}.batch-orders{display:none}}
+@media(max-width:760px){.batch-area{gap:7px}.batch-operation h2{font-size:12px}.batch-operation .btn{padding:5px;font-size:12px}.batch-hint{font-size:11px}.step .description{display:none}}
