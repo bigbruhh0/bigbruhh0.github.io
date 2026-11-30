@@ -4,6 +4,9 @@
 
 Сайт: https://bigbruhh0.github.io/
 
+Стартовая страница: `index.html`. Кнопка «Открыть прототип» ведёт на `prototype.html`.
+Прямая ссылка: https://bigbruhh0.github.io/prototype.html
+
 ## Запуск
 
 Откройте `index.html` в браузере. Сборка, зависимости и сервер не требуются.
