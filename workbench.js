@@ -2,6 +2,34 @@
   'use strict';
   const W = Warehouse, $ = id => document.getElementById(id);
   let state, selected, filter = 'all', sector = 0, cell = 0;
+  let toastTimer, latestChangedCell = null;
+  function mapSnapshot() {
+    const snapshot = new Map();
+    for (const o of state.orders) for (let i = o.released; i < o.a.length; i++) {
+      const c = o.a[i], parts = snapshot.get(c) || [];
+      parts.push(o.id + ':' + i + ':' + W.itemStage(o, i)); snapshot.set(c, parts);
+    }
+    return new Map([...snapshot].map(([c, parts]) => [c, parts.join('|')]));
+  }
+  function announceMapChanges(before) {
+    const after = mapSnapshot(), changed = [...new Set([...before.keys(), ...after.keys()])].filter(c => before.get(c) !== after.get(c));
+    if (!changed.length) return;
+    latestChangedCell = changed.find(c => c >= 0) ?? null;
+    const shown = changed.slice(0, 3).map(W.address).join(', ');
+    $('map-update-text').textContent = shown + (changed.length > 3 ? ' и ещё ' + (changed.length - 3) : '') + '. Резерв, размещение или содержимое изменились.';
+    if (!$('map-dialog').open) {
+      $('show-map').classList.add('has-update');
+      $('show-map').setAttribute('aria-label', 'Схема ячеек: есть обновления');
+    }
+    $('map-toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('map-toast').hidden = true; }, 6000);
+  }
+  function clearMapIndicator() {
+    $('show-map').classList.remove('has-update');
+    $('show-map').removeAttribute('aria-label');
+    $('map-toast').hidden = true; clearTimeout(toastTimer);
+  }
   function load() { state = W.decode(localStorage.getItem(W.KEY)); }
   function persist() { state.selected = selected; localStorage.setItem(W.KEY, W.encode(state)); }
   function notify(text, error = false) { $('notice').textContent = text; $('notice').className = 'notice' + (error ? ' error' : ''); }
@@ -26,7 +54,7 @@
     return stage === filter;
   }
   function run(action, message) {
-    try { load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; action(); persist(); render(); notify(typeof message === 'function' ? message() : message); }
+    try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; action(); persist(); render(); notify(typeof message === 'function' ? message() : message); announceMapChanges(before); }
     catch (e) { notify(e.message, true); }
   }
   function render() {
@@ -74,7 +102,7 @@
     }));
     if ($('map-dialog').open) renderMap();
   }
-  function openMap(c) { cell = c; sector = Math.floor(c / 48); renderMap(); if (!$('map-dialog').open) $('map-dialog').showModal(); }
+  function openMap(c) { cell = c; sector = Math.floor(c / 48); renderMap(); if (!$('map-dialog').open) $('map-dialog').showModal(); clearMapIndicator(); }
   function selectCell(c) {
     cell = c; sector = Math.floor(c / 48); const v = W.occupancy(state.orders)[c];
     if (v.id !== null) { choose(v.id); notify(W.address(c) + ': выбран заказ №' + v.id); }
@@ -91,6 +119,13 @@
       b.onclick = () => selectCell(c); return b;
     }));
     const v = occ[cell]; $('cell-title').textContent = W.address(cell) + ' · ' + v.placed + ' лежит · ' + (v.used - v.placed) + ' резерв';
+    const owner = state.orders.find(o => o.id === v.id);
+    $('cell-order').replaceChildren();
+    if (owner) {
+      $('cell-order').append(element('strong', 'Заказ №' + owner.id), element('span', W.orderLabels[W.orderStage(owner)], 'badge'));
+      const link = element('a', 'Открыть заказ в CRM', 'btn small primary');
+      link.href = './crm.html?order=' + owner.id; $('cell-order').append(link);
+    } else $('cell-order').append(element('span', 'Заказ не закреплён · ячейка свободна', 'small muted'));
     const contents = [];
     for (const o of state.orders) for (let i = o.released; i < o.a.length; i++) if (o.a[i] === cell) {
       const it = W.item(o, i), row = element('div', undefined, 'cell-item');
@@ -118,13 +153,15 @@
   $('repeat').onclick = () => { const o = current(); notify('Повтор наклейки: №' + o.id + ', пробник ' + o.a.length + ' → ' + W.address(o.a.at(-1)) + '. Назначение не меняется.'); };
   for (const type of ['transfer', 'place']) $('batch-' + type).onclick = () => run(() => { for (const o of state.orders) W.act(state, type, o.id, true); }, type === 'transfer' ? 'Общая пачка всех заказов принесена в отдел сборки.' : 'Общая пачка разложена по ячейкам.');
   $('back-queue').onclick = () => { document.body.dataset.view = 'queue'; };
-  $('show-map').onclick = () => openMap(current().a.find(c => c >= 0) ?? cell);
+  $('show-map').onclick = () => openMap(latestChangedCell ?? current().a.find(c => c >= 0) ?? cell);
+  $('view-map-update').onclick = () => openMap(latestChangedCell ?? cell);
+  $('dismiss-map-update').onclick = () => { $('map-toast').hidden = true; clearTimeout(toastTimer); };
   $('close-map').onclick = () => $('map-dialog').close();
   $('show-rules').onclick = () => $('rules-dialog').showModal(); $('close-rules').onclick = () => $('rules-dialog').close();
   $('sector').replaceChildren(...Array.from({ length: 20 }, (_, i) => { const o = element('option', String.fromCharCode(65 + i)); o.value = i; return o; }));
   $('sector').onchange = () => { sector = Number($('sector').value); cell = sector * 48; renderMap(); };
   $('overview').onclick = e => { const c = e.target.getAttribute('data-cell'); if (c !== null) selectCell(Number(c)); };
-  window.addEventListener('storage', e => { if (e.key === W.KEY) { try { load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); notify('Данные обновлены из другой вкладки.'); } catch { notify('Не удалось обновить сохранённые данные.', true); } } });
-  window.addEventListener('pageshow', () => { try { load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); } catch { notify('Не удалось прочитать сохранённые данные.', true); } });
+  window.addEventListener('storage', e => { if (e.key === W.KEY) { try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); notify('Данные обновлены из другой вкладки.'); announceMapChanges(before); } catch { notify('Не удалось обновить сохранённые данные.', true); } } });
+  window.addEventListener('pageshow', () => { try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); announceMapChanges(before); } catch { notify('Не удалось прочитать сохранённые данные.', true); } });
   render(); notify('Выберите заказ слева. Отливание, печать наклейки и назначение адреса — одно действие.');
 })();
