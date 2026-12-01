@@ -1510,3 +1510,6 @@ dialog::backdrop {
   .workspace #map-dialog .reserve-shelf { margin-top: 0; }
   .workspace #map-dialog .cell-detail > div:first-child { display: block; }
 }
+
+.workspace .cell.order-highlight { border-color: var(--accent-primary); box-shadow: inset 0 0 0 1px var(--accent-primary); }
+.workspace .cell[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 1px; }

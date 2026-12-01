@@ -2,7 +2,7 @@
   'use strict';
   const W = Warehouse, $ = id => document.getElementById(id);
   let state, selected, filter = 'all', sector = 0, cell = 0, renderedOrder = null;
-  let toastTimer, latestChangedCell = null;
+  let toastTimer, latestChangedCell = null, highlightedOrder = null;
   function mapSnapshot() {
     const snapshot = new Map();
     for (const o of state.orders) for (let i = o.released; i < o.a.length; i++) {
@@ -35,10 +35,14 @@
   selected = Number(new URLSearchParams(location.search).get('order')) || state.selected;
   if (!state.orders.some(o => o.id === selected)) selected = state.selected;
   if (new URLSearchParams(location.search).has('order')) document.body.dataset.view = 'detail';
+  highlightedOrder = selected;
   const current = () => state.orders.find(o => o.id === selected);
+  if (current().released !== current().n) cell = (current().r || current().a).find(c => c >= 0) ?? cell;
   function element(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
   function choose(id, showDetails = true) {
-    selected = id; document.body.dataset.view = 'detail';
+    selected = id; highlightedOrder = id;
+    if (showDetails) { const first = (current().r || current().a).find(c => c >= 0); if (first !== undefined) cell = first; }
+    document.body.dataset.view = 'detail';
     if (showDetails) history.replaceState(null, '', './prototype.html?order=' + id);
     try { persist(); } catch { notify('Не удалось сохранить выбор заказа.', true); }
     render();
@@ -91,7 +95,7 @@
         quick.type='button'; quick.dataset.quickOrder=v.id;
         quick.setAttribute('aria-label', next[0] + ' заказ №' + v.id);
         quick.onclick=()=>{
-          run(()=>{ selected=v.id; W.act(state,next[1],v.id,true); const c=(v.r||v.a).find(c=>c>=0); if(c!==undefined){cell=c;sector=Math.floor(c/48);state.sector=sector;} }, 'Заказ №'+v.id+': '+({make:'отлит, ячейки зарезервированы',transfer:'перенесён в сборочную',place:'разложен по ячейкам',collect:'собран, все его ячейки свободны'})[next[1]]+'.');
+          run(()=>{ selected=v.id; highlightedOrder=v.id; W.act(state,next[1],v.id,true); const c=(v.r||v.a).find(c=>c>=0); if(c!==undefined){cell=c;} }, 'Заказ №'+v.id+': '+({make:'отлит, ячейки зарезервированы',transfer:'перенесён в сборочную',place:'разложен по ячейкам',collect:'собран, все его ячейки свободны'})[next[1]]+'.');
           const nextButton=$('orders').querySelector('[data-quick-order="'+v.id+'"]');
           (nextButton || $('order-filter')).focus();
         };
@@ -145,9 +149,10 @@
     itemsPane.scrollTop = oldScroll; $('orders').scrollTop = queueScroll; renderedOrder = selected;
     renderMap();
   }
-  function openMap(c) { cell = c; sector = Math.floor(c / 48); state.sector = sector; renderMap(); if ($('order-dialog').open) $('order-dialog').close(); clearMapIndicator(); $('cells').querySelector('[data-cell="'+c+'"]')?.focus(); }
+  function openMap(c) { selectCell(c); if ($('order-dialog').open) $('order-dialog').close(); clearMapIndicator(); $('cells').querySelector('[data-cell="'+c+'"]')?.focus(); }
   function selectCell(c) {
-    cell = c; sector = Math.floor(c / 48); const v = W.occupancy(state.orders)[c];
+    cell = c; const v = W.occupancy(state.orders)[c];
+    highlightedOrder = v.id;
     if (v.id !== null) { choose(v.id, false); notify(W.address(c) + ': выбран заказ №' + v.id); }
     renderMap();
   }
@@ -156,7 +161,7 @@
     $('sector').value = String(sector);
     $('cells').replaceChildren(...Array.from({ length: 48 }, (_, i) => {
       const n = (11 - Math.floor(i / 4)) * 4 + i % 4, c = sector * 48 + n, v = occ[c];
-      const b = element('button', undefined, 'cell' + (v.id === null ? '' : ' used'));
+      const b = element('button', undefined, 'cell' + (v.id === null ? '' : ' used') + (v.id !== null && v.id === highlightedOrder ? ' order-highlight' : ''));
       b.append(element('span', String(n + 1).padStart(2, '0'), 'cell-number'));
       b.type = 'button'; b.dataset.cell = c; b.setAttribute('aria-pressed', String(c === cell));
       b.setAttribute('aria-label', W.address(c) + (v.id === null ? ', свободна' : ', заказ №' + v.id + ', лежит ' + v.placed + ', резерв ' + (v.used - v.placed)));
@@ -202,10 +207,17 @@
     $('overview').innerHTML = '<defs><pattern id="reserved" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0L2 2" stroke="white" stroke-width=".8"/></pattern></defs>' + occ.map((v, c) => {
       const [x, y] = W.xy(c), pos = 'x="' + x * 4 + '" y="' + ((11 - y) * 4) + '" width="4" height="4"';
       return '<rect ' + pos + ' data-cell="' + c + '" fill="' + (v.id === null ? '#e2e8f0' : W.color(state.orders, v.id)) + '" stroke="white" stroke-width=".4"/>' + (v.used && !v.placed ? '<rect ' + pos + ' fill="url(#reserved)" pointer-events="none"/>' : '');
-    }).join('') + '<rect x="' + (sector * 16) + '" y="0" width="16" height="48" fill="none" stroke="#2563eb" stroke-width=".8" pointer-events="none"/>';
+    }).join('') + occ.map((v,c) => {
+      if (v.id === null || v.id !== highlightedOrder) return '';
+      const [x,y]=W.xy(c);
+      return '<rect class="order-map-highlight" x="'+(x*4+.3)+'" y="'+((11-y)*4+.3)+'" width="3.4" height="3.4" fill="none" stroke="#1d4ed8" stroke-width=".65" pointer-events="none"/>';
+    }).join('') + (() => {
+      const [x,y]=W.xy(cell);
+      return '<rect class="selected-map-cell" x="'+(x*4+.3)+'" y="'+((11-y)*4+.3)+'" width="3.4" height="3.4" fill="none" stroke="white" stroke-width="1" pointer-events="none"/><rect x="'+(x*4+.3)+'" y="'+((11-y)*4+.3)+'" width="3.4" height="3.4" fill="none" stroke="#0f172a" stroke-width=".5" pointer-events="none"/>';
+    })() + '<rect x="' + (sector * 16) + '" y="0" width="16" height="48" fill="none" stroke="#2563eb" stroke-width=".8" pointer-events="none"/>';
     $('sector-labels').replaceChildren(...Array.from({ length: 20 }, (_, i) => {
       const button = element('button', String.fromCharCode(65 + i)); button.type = 'button'; button.setAttribute('aria-label', 'Сектор ' + String.fromCharCode(65 + i)); button.setAttribute('aria-pressed', String(i === sector));
-      button.onclick = () => { sector = i; cell = i * 48; state.sector = i; try { persist(); } catch { notify('Не удалось сохранить сектор.', true); } renderMap(); }; return button;
+      button.onclick = () => { sector = i; state.sector = i; try { persist(); } catch { notify('Не удалось сохранить сектор.', true); } renderMap(); }; return button;
     }));
   }
   $('make-all').onclick = () => run(() => W.act(state, 'make', selected, true), 'Все оставшиеся позиции отлиты. Наклейки и адреса готовы.');
@@ -227,7 +239,7 @@
   $('close-reservation-rules').onclick = () => $('reservation-rules-dialog').close();
   $('show-rules').onclick = () => $('rules-dialog').showModal(); $('close-rules').onclick = () => $('rules-dialog').close();
   $('sector').replaceChildren(...Array.from({ length: 20 }, (_, i) => { const o = element('option', String.fromCharCode(65 + i)); o.value = i; return o; }));
-  $('sector').onchange = () => { sector = Number($('sector').value); cell = sector * 48; state.sector = sector; try { persist(); } catch { notify('Не удалось сохранить сектор.', true); } renderMap(); };
+  $('sector').onchange = () => { sector = Number($('sector').value); state.sector = sector; try { persist(); } catch { notify('Не удалось сохранить сектор.', true); } renderMap(); };
   $('overview').onclick = e => { const c = e.target.getAttribute('data-cell'); if (c !== null) selectCell(Number(c)); };
   $('cells').onkeydown = e => {
     const b = e.target.closest('[data-cell]'); if (!b) return;
