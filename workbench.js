@@ -214,7 +214,7 @@
     }).join('') + (() => {
       const [x,y]=W.xy(cell);
       return '<rect class="selected-map-cell" x="'+(x*4+.3)+'" y="'+((11-y)*4+.3)+'" width="3.4" height="3.4" fill="none" stroke="white" stroke-width="1" pointer-events="none"/><rect x="'+(x*4+.3)+'" y="'+((11-y)*4+.3)+'" width="3.4" height="3.4" fill="none" stroke="#0f172a" stroke-width=".5" pointer-events="none"/>';
-    })() + '<rect x="' + (sector * 16) + '" y="0" width="16" height="48" fill="none" stroke="#2563eb" stroke-width=".8" pointer-events="none"/>';
+    })() + '<rect x="' + (sector * 16) + '" y="0" width="16" height="48" fill="none" stroke="#dc2626" stroke-width=".35" stroke-dasharray="1.2 .8" pointer-events="none"/>';
     $('sector-labels').replaceChildren(...Array.from({ length: 20 }, (_, i) => {
       const button = element('button', String.fromCharCode(65 + i)); button.type = 'button'; button.setAttribute('aria-label', 'Сектор ' + String.fromCharCode(65 + i)); button.setAttribute('aria-pressed', String(i === sector));
       button.onclick = () => { sector = i; state.sector = i; try { persist(); } catch { notify('Не удалось сохранить сектор.', true); } renderMap(); }; return button;
