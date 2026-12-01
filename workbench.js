@@ -168,7 +168,13 @@
       const actions = element('div', undefined, 'row');
       const go = element('button', 'Перейти к заказу', 'btn small'); go.type = 'button'; go.onclick = () => { choose(owner.id); $('map-dialog').close(); };
       const link = element('a', 'Статус в CRM ↗', 'btn primary small'); link.href = './crm.html?order=' + owner.id;
-      actions.append(go, link); $('cell-order').append(title, actions);
+      const collect = element('button', 'Собрать заказ', 'btn success small');
+      collect.type = 'button'; collect.id = 'collect-from-cell';
+      collect.disabled = owner.placed !== owner.n || owner.released === owner.n;
+      collect.title = collect.disabled ? 'Сначала разложите все пробники заказа по ячейкам' : 'Забрать весь заказ №' + owner.id + ' и освободить все его ячейки';
+      collect.onclick = () => run(() => W.act(state, 'collect', owner.id), 'Заказ №' + owner.id + ' собран. Все его ячейки освобождены, адреса сохранены в истории.');
+      actions.append(go, link, collect); $('cell-order').append(title, actions);
+      $('cell-order').append(element('p', collect.disabled ? 'Сборка станет доступна после полной раскладки заказа.' : 'Сборка освободит все ячейки заказа №' + owner.id + ', а не только выбранную.', 'small muted'));
     } else $('cell-order').append(element('span', 'Ячейка свободна · заказ не закреплён', 'small muted'));
     const contents = [];
     for (const o of state.orders) for (let i = o.released; i < o.a.length; i++) if (o.a[i] === cell) {
