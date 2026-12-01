@@ -28,7 +28,7 @@
       b.onclick = () => { selected = v.id; document.body.dataset.view = 'detail'; history.replaceState(null, '', './crm.html?order=' + selected); render(); }; return b;
     }));
     if (!orders.length) $('crm-orders').append(el('p', 'Заказов в этой группе нет.', 'empty'));
-    $('crm-items').replaceChildren(...Array.from({ length: o.n }, (_, i) => i).filter(i => itemFilter === 'all' || W.itemStage(o, i) === itemFilter).map(i => {
+    $('crm-items').replaceChildren(...W.itemIndices(o).filter(i => itemFilter === 'all' || W.itemStage(o, i) === itemFilter).map(i => {
       const it = W.item(o, i), stage = W.itemStage(o, i), tr = el('tr'), td = el('td'); td.append(el('div', it.name, 'item-name'), el('div', it.id, 'item-id')); tr.append(td, el('td', it.ml + ' мл', 'volume'));
       const status = el('td'); status.append(el('span', W.labels[stage], 'badge ' + stage)); tr.append(status);
       const address = el('td', i < o.a.length ? W.address(o.a[i]) : 'Не назначен'); if (stage === 'released') address.append(el('div', 'Исторический адрес', 'small muted')); tr.append(address); return tr;

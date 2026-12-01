@@ -96,3 +96,26 @@ test('generation is bounded and keeps item identities and distinct order sizes',
   assert.equal(new Set(ids).size, ids.length);
   assert.throws(() => W.generate(s, 21));
 });
+
+test('specific items can be poured out of order without changing identities or existing allocations', () => {
+  const s = W.decode(null), o = s.orders[0];
+  const expected = W.itemIndices(o).map(i => W.item(o, i));
+  W.act(s, 'make', o.id, false);
+  const firstAddress = o.a[0];
+  W.act(s, 'make-item', o.id, 12);
+  assert.equal(o.made, 2);
+  assert.equal(W.item(o, 1).id, '101-013');
+  assert.equal(W.itemStage(o, 1), 'made');
+  assert.equal(o.a[0], firstAddress);
+  W.act(s, 'make-item', o.id, 12);
+  assert.equal(o.made, 2);
+  assert.deepEqual(W.itemIndices(o).map(i => W.item(o, i)), expected);
+  const restored = W.decode(W.encode(s));
+  assert.deepEqual(restored.orders[0], o);
+  W.act(s, 'make', o.id, true);
+  W.batchAct(s, 'transfer'); W.batchAct(s, 'place'); W.act(s, 'collect', o.id);
+  assert.equal(o.a.length, o.n);
+  assert.equal(new Set(W.itemIndices(o).map(i => W.item(o,i).id)).size, o.n);
+  assert(W.occupancy(s.orders).every(c => c.id === null));
+  assert.throws(() => W.act(s, 'make-item', o.id, -1));
+});

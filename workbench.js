@@ -82,7 +82,7 @@
     $('order-status').textContent = W.orderLabels[W.orderStage(o)];
     $('order-description').textContent = o.n + ' пробников · ' + (o.released === o.n ? 'Собран: ячейки свободны. Отправка ещё не подтверждена.' : o.placed === o.n ? 'Можно собрать заказ: забрать все пробники из ячеек. Места освободятся.' : 'Сборка заказа станет доступна после полной раскладки.');
     $('make-count').textContent = o.made + ' / ' + o.n;
-    for (const id of ['make-one', 'make-all']) $(id).disabled = o.made === o.n;
+    $('make-all').disabled = o.made === o.n;
     $('repeat').disabled = !o.a.length; $('collect').disabled = o.placed !== o.n || o.released === o.n;
     $('collect').textContent = o.released === o.n ? 'Заказ собран' : 'Собрать заказ';
     $('collect').title = o.released === o.n ? 'Ячейки уже свободны. Отправка — отдельный этап.' : o.placed !== o.n ? 'Сначала разложите все пробники заказа по ячейкам' : 'Забрать все пробники выбранного заказа и освободить его ячейки';
@@ -93,14 +93,18 @@
       b.onclick = () => { if (g.c >= 0) openMap(g.c); else notify('Пробники направлены на резервную полку: ячейки нет.'); }; return b;
     }));
     if (!o.a.length) $('order-cells').append(element('span', 'Адреса появятся после отливания.', 'small muted'));
-    $('items').replaceChildren(...Array.from({ length: o.n }, (_, i) => {
+    $('items').replaceChildren(...W.itemIndices(o).map(i => {
       const it = W.item(o, i), stage = W.itemStage(o, i), tr = element('tr'), name = element('td');
       name.append(element('div', it.name, 'item-name'), element('div', it.id, 'item-id')); tr.append(name, element('td', it.ml + ' мл', 'volume'));
       const status = element('td'); status.append(element('span', W.labels[stage], 'badge ' + stage)); tr.append(status);
       const address = element('td');
       if (i < o.a.length) { const b = element('button', W.address(o.a[i]), 'btn small'); b.type = 'button'; b.onclick = () => o.a[i] >= 0 ? openMap(o.a[i]) : notify('Резервная полка'); address.append(b); }
       else address.textContent = '—';
-      tr.append(address); return tr;
+      tr.append(address);
+      const action = element('td'), pour = element('button', stage === 'new' ? 'Отлить' : 'Отлито', 'btn small' + (stage === 'new' ? ' primary' : ''));
+      pour.type = 'button'; pour.disabled = stage !== 'new'; pour.setAttribute('aria-label', (stage === 'new' ? 'Отлить ' : 'Уже отлито: ') + it.id + ', ' + it.name);
+      pour.onclick = () => run(() => W.act(state, 'make-item', selected, it.index), 'Пробник ' + it.id + ' отлит. Наклейка и адрес готовы.');
+      action.append(pour); tr.append(action); return tr;
     }));
     if ($('map-dialog').open) renderMap();
   }
@@ -141,18 +145,12 @@
       return '<rect ' + pos + ' data-cell="' + c + '" fill="' + (v.id === null ? 'var(--soft)' : W.color(state.orders, v.id)) + '" stroke="var(--surface)" stroke-width=".4"/>' + (v.used && !v.placed ? '<rect ' + pos + ' fill="url(#reserved)" pointer-events="none"/>' : '');
     }).join('');
   }
-  for (const type of ['make']) for (const all of [false, true]) {
-    $(type + (all ? '-all' : '-one')).onclick = () => run(() => W.act(state, type, selected, all), {
-      make: 'Отлито. Наклейки напечатаны, адреса сохранены в CRM, места зарезервированы.',
-      transfer: 'Пробники поступили в отдел сборки и ждут раскладки.',
-      place: 'Пробники физически размещены по адресам наклеек.'
-    }[type]);
-  }
+  $('make-all').onclick = () => run(() => W.act(state, 'make', selected, true), 'Все оставшиеся позиции отлиты. Наклейки и адреса готовы.');
   $('generate-count').oninput = () => { $('generate').textContent = 'Создать ' + ($('generate-count').value || 'N') + ' заказов'; };
   $('generate').onclick = () => run(() => { W.generate(state, Number($('generate-count').value)); selected = state.selected; filter = 'all'; $('order-filter').value = filter; document.body.dataset.view = 'detail'; }, 'Новые заказы созданы. Выберите действие «Отлить весь заказ».');
   $('order-filter').onchange = () => { filter = $('order-filter').value; render(); };
   $('collect').onclick = () => run(() => W.act(state, 'collect', selected), 'Заказ №' + selected + ' собран. Ячейки свободны, адреса сохранены в истории. Отправка не подтверждена.');
-  $('repeat').onclick = () => { const o = current(); notify('Повтор наклейки: №' + o.id + ', пробник ' + o.a.length + ' → ' + W.address(o.a.at(-1)) + '. Назначение не меняется.'); };
+  $('repeat').onclick = () => { const o = current(); notify('Повтор наклейки: №' + o.id + ', пробник ' + W.item(o, o.a.length - 1).id + ' → ' + W.address(o.a.at(-1)) + '. Назначение не меняется.'); };
   for (const type of ['transfer', 'place']) $('batch-' + type).onclick = () => {
     let result;
     run(() => { result = W.batchAct(state, type); }, () => (type === 'transfer' ? 'В сборку перенесена пачка: ' : 'Разложена пачка: ') + 'заказов — ' + result.orders + ', пробников — ' + result.samples + '.');

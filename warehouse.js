@@ -28,6 +28,7 @@
     o.a.push(c);
   }
   function validOrder(o) {
+    if (o && o.sequence !== undefined && (!Array.isArray(o.sequence) || o.sequence.length !== o.n || new Set(o.sequence).size !== o.n || !o.sequence.every(i => Number.isInteger(i) && i >= 0 && i < o.n))) return false;
     return o && Number.isInteger(o.id) && o.id > 0 && Number.isInteger(o.n) && o.n > 0 && o.n <= 100 && Array.isArray(o.a) && o.a.every(c => Number.isInteger(c) && c >= -1 && c < 960) && [o.made, o.arrived, o.placed, o.released].every(Number.isInteger) && o.released >= 0 && o.released <= o.placed && o.placed <= o.arrived && o.arrived <= o.a.length && o.a.length <= o.made && o.made <= o.n;
   }
   function decode(raw) {
@@ -46,7 +47,9 @@
     return { v: 2, orders, selected: orders.some(o => o.id === s.selected) ? s.selected : orders[0].id, sector: s.sector || 0 };
   }
   function encode(s) { return JSON.stringify({ privateContent: { v: 2, orders: s.orders, selected: s.selected, sector: s.sector || 0 } }); }
-  function item(o, i) { return { id: o.id + '-' + String(i + 1).padStart(3, '0'), name: names[(o.id + i) % names.length], ml: [2, 3, 5, 10][(o.id * 3 + i) % 4] }; }
+  // Allocations follow production order, while sequence preserves each original item identity.
+  function item(o, i) { i = o.sequence ? o.sequence[i] : i; return { index: i, id: o.id + '-' + String(i + 1).padStart(3, '0'), name: names[(o.id + i) % names.length], ml: [2, 3, 5, 10][(o.id * 3 + i) % 4] }; }
+  function itemIndices(o) { return Array.from({ length: o.n }, (_, i) => i).sort((a, b) => (o.sequence?.[a] ?? a) - (o.sequence?.[b] ?? b)); }
   function itemStage(o, i) { return i < o.released ? 'released' : i < o.placed ? 'placed' : i < o.arrived ? 'arrived' : i < o.a.length ? 'made' : 'new'; }
   const labels = { released: 'В собранном заказе', placed: 'В ячейке', arrived: 'В сборке · ждёт раскладки', made: 'Отлит · наклейка готова', new: 'Ожидает отливания' };
   function orderStage(o) {
@@ -68,6 +71,13 @@
     const o = s.orders.find(o => o.id === id);
     if (!o) throw new Error('Заказ не найден.');
     if (type === 'make') { o.made = all ? o.n : Math.min(o.n, o.made + 1); while (o.a.length < o.made) assign(o, s.orders); }
+    else if (type === 'make-item') {
+      if (!Number.isInteger(all) || all < 0 || all >= o.n) throw new Error('Позиция не найдена.');
+      const sequence = o.sequence || Array.from({ length: o.n }, (_, i) => i), at = sequence.indexOf(all);
+      if (at < o.made) return;
+      [sequence[o.made], sequence[at]] = [sequence[at], sequence[o.made]];
+      o.sequence = sequence; o.made++; assign(o, s.orders);
+    }
     else if (type === 'transfer') o.arrived = all ? o.a.length : Math.min(o.a.length, o.arrived + 1);
     else if (type === 'place') o.placed = all ? o.arrived : Math.min(o.arrived, o.placed + 1);
     // Keep the stored released counter and legacy action compatible with existing browser data.
@@ -93,7 +103,7 @@
     for (const o of orders) act(s, type, o.id, true);
     return { orders: orders.length, samples };
   }
-  const api = { KEY, fresh, address, xy, occupancy, decode, encode, item, itemStage, labels, orderStage, orderLabels, color, groups, act, generate, batchOrders, batchAct };
+  const api = { KEY, fresh, address, xy, occupancy, decode, encode, item, itemIndices, itemStage, labels, orderStage, orderLabels, color, groups, act, generate, batchOrders, batchAct };
   root.Warehouse = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
