@@ -939,3 +939,33 @@ footer a {
     white-space:normal
   }
 }
+
+.answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0 8px;
+}
+.answer-head .answer-label { margin: 0; }
+.answer-delete {
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  padding: 5px 10px;
+  min-height: 32px;
+  font-size: 11px;
+}
+.answer-delete:hover:not(:disabled) {
+  color: var(--state-error);
+  background: var(--state-error-soft);
+  border-color: var(--state-error-border);
+}
+.answers-storage-note {
+  margin-top: 12px;
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.8;
+}

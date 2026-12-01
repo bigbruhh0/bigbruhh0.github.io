@@ -25,7 +25,15 @@
     visual.append(row, el('figcaption', caption)); card.insertBefore(visual, card.querySelector('p:not(.question-source)'));
     const id = 'answer-' + (i + 1), labelInput = el('label', 'Ваш ответ', 'answer-label'), input = el('textarea');
     labelInput.htmlFor = id; input.id = id; input.rows = 3; input.maxLength = 5000; input.placeholder = 'Решение или комментарий по этому вопросу'; input.value = typeof draft.answers[i + 1] === 'string' ? draft.answers[i + 1] : '';
-    input.addEventListener('input', () => { draft.answers[i + 1] = input.value; draft.requestId = crypto.randomUUID(); save(); }); card.append(labelInput, input);
+    const answerHead = el('div', null, 'answer-head'), remove = el('button', 'Удалить ответ', 'answer-delete');
+    remove.type = 'button'; remove.setAttribute('aria-label', 'Удалить ответ на вопрос ' + (i + 1));
+    remove.title = 'Очистить черновик в этом браузере. Отправленный ответ в Google Docs останется.';
+    remove.onclick = () => {
+      input.value = ''; delete draft.answers[i + 1]; draft.requestId = crypto.randomUUID(); save();
+      if (!card.hidden) input.focus(); else section.querySelector('[data-question-filter][aria-pressed="true"]').focus();
+    };
+    answerHead.append(labelInput, remove);
+    input.addEventListener('input', () => { draft.answers[i + 1] = input.value; draft.requestId = crypto.randomUUID(); save(); }); card.append(answerHead, input);
   });
   const toolbar = el('div', null, 'answer-toolbar'), authorLabel = el('label', 'Кто отвечает (необязательно)'), author = el('input');
   author.type = 'text'; author.maxLength = 120; author.value = draft.author || ''; author.placeholder = 'Имя или отдел'; authorLabel.append(author); toolbar.append(authorLabel);
@@ -42,6 +50,7 @@
     cards.forEach((card, i) => {
       const hasAnswer = typeof draft.answers[i + 1] === 'string' && !!draft.answers[i + 1].trim();
       card.dataset.answered = String(hasAnswer);
+      card.querySelector('.answer-delete').disabled = !card.querySelector('textarea').value.length;
       // Keep the focused editor visible while the user is writing in a filtered list.
       card.hidden = questionFilter === 'answered' ? !hasAnswer : questionFilter === 'unanswered' ? hasAnswer && !card.contains(document.activeElement) : false;
       if (!card.hidden) visible++;

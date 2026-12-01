@@ -1404,3 +1404,23 @@ dialog::backdrop {
   .map-right .cell-detail { padding: 10px 16px; }
   #map-dialog .sector-panel { padding-block: 8px; }
 }
+
+/* Reserved physical area; no allocation behavior until its rules are agreed. */
+.reserve-shelf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-control);
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+.reserve-shelf-icon { color: var(--ink-muted); font-size: 24px; line-height: 1; }
+.reserve-shelf h3 { margin: 0; font-size: 12px; font-weight: 600; }
+.reserve-shelf-status { display: inline-block; margin-left: 8px; color: var(--ink-muted); font-size: 10px; font-weight: 400; }
+.reserve-shelf p { margin: 4px 0 0; color: var(--ink-muted); font-size: 11px; line-height: 1.5; }
+@media (max-width: 700px), (max-height: 500px) {
+  .reserve-shelf { gap: 8px; margin-top: 6px; padding: 6px 8px; }
+  .reserve-shelf p { font-size: 10px; }
+}
