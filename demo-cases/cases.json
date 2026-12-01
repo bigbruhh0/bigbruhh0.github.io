@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "title": "Карта зон",
+    "file": "01-zones.png"
+  },
+  {
+    "id": 2,
+    "title": "Изменение резерва",
+    "file": "02-resize.png"
+  },
+  {
+    "id": 3,
+    "title": "Нет подходящей группы",
+    "file": "03-no-cluster.png"
+  },
+  {
+    "id": 4,
+    "title": "Геометрия соседства",
+    "file": "04-neighbours.png"
+  },
+  {
+    "id": 5,
+    "title": "Выбор места и докладка",
+    "file": "05-tie-and-refill.png"
+  },
+  {
+    "id": 6,
+    "title": "Устройство резервной полки",
+    "file": "06-reserve-shelf.png"
+  },
+  {
+    "id": 7,
+    "title": "Явное переназначение",
+    "file": "07-reassign.png"
+  },
+  {
+    "id": 8,
+    "title": "Отмена и физическое изъятие",
+    "file": "08-cancel.png"
+  },
+  {
+    "id": 9,
+    "title": "Отчёт о застое",
+    "file": "09-stale.png"
+  }
+]

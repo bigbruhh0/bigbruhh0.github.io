@@ -63,7 +63,7 @@
   function decode(raw) {
     if (!raw) return { v: 3, orders: [fresh(101, 23)], selected: 101, sector: 0 };
     const wrapper = JSON.parse(raw), s = wrapper.privateContent || wrapper;
-    if (![1, 2, 3].includes(s.v) || !Array.isArray(s.orders) || s.orders.length > 60) throw new Error('Не удалось прочитать сохранённые заказы. Данные не перезаписаны.');
+    if (![1, 2, 3].includes(s.v) || !Array.isArray(s.orders)) throw new Error('Не удалось прочитать сохранённые заказы. Данные не перезаписаны.');
     const orders = s.orders.map(o => s.v === 1 ? { ...o, made: o.a.length, arrived: o.a.length, placed: o.a.length } : { ...o, a: [...o.a] });
     if (!orders.every(validOrder) || new Set(orders.map(o => o.id)).size !== orders.length) throw new Error('Сохранённые заказы содержат некорректные данные.');
     const owners = new Map(), used = new Map();
@@ -115,9 +115,8 @@
     else throw new Error('Неизвестная операция.');
   }
   function generate(s, n) {
-    if (!Number.isInteger(n) || n < 1 || n > 20) throw new Error('Укажите от 1 до 20 заказов.');
-    if (s.orders.length + n > 60) throw new Error('В прототипе максимум 60 заказов. Сейчас доступно: ' + (60 - s.orders.length) + '.');
-    let id = Math.max(100, ...s.orders.map(o => o.id)) + 1;
+    if (!Number.isSafeInteger(n) || n < 1) throw new Error('Укажите целое количество заказов от 1.');
+    let id = s.orders.reduce((max,o) => Math.max(max,o.id),100) + 1;
     const first = id;
     for (let i = 0; i < n; i++, id++) s.orders.push(fresh(id, 3 + (id * 17) % 28));
     s.selected = first;

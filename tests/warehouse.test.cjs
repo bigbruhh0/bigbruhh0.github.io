@@ -87,14 +87,15 @@ test('old browser state migrates and round-trips between workbench and CRM', () 
   assert.equal(W.itemStage(crm.orders[0], 4), 'made');
 });
 
-test('generation is bounded and keeps item identities and distinct order sizes', () => {
+test('generation validates input and keeps item identities and distinct order sizes', () => {
   const s = W.decode(null); W.generate(s, 20);
   assert.equal(s.orders.length, 21);
   assert.equal(new Set(s.orders.map(o => o.id)).size, 21);
   assert(new Set(s.orders.slice(1).map(o => o.n)).size > 1);
   const ids = s.orders.flatMap(o => Array.from({ length: o.n }, (_, i) => W.item(o, i).id));
   assert.equal(new Set(ids).size, ids.length);
-  assert.throws(() => W.generate(s, 21));
+  assert.throws(() => W.generate(s, 0));
+  assert.throws(() => W.generate(s, 1.5));
 });
 
 test('specific items can be poured out of order without changing identities or existing allocations', () => {
@@ -131,13 +132,12 @@ test('empty demo state stays empty across reload and supports new orders', () =>
   assert.equal(W.decode(W.encode(s)).orders.length, 7);
 });
 
-test('creation near the demo limit fails without adding partial orders', () => {
+test('creation and saved state support more than sixty orders and batches over twenty', () => {
   const s = W.empty();
-  for (const n of [20, 20, 18]) W.generate(s, n);
-  const before = W.encode(s);
-  assert.throws(() => W.generate(s, 7), /доступно: 2/);
-  assert.equal(W.encode(s), before);
-  W.generate(s, 2);
-  assert.equal(s.orders.length, 60);
-  assert.throws(() => W.generate(s, 1), /доступно: 0/);
+  W.generate(s, 100);
+  assert.equal(s.orders.length, 100);
+  assert.equal(W.decode(W.encode(s)).orders.length, 100);
+  W.generate(s, 7);
+  assert.equal(s.orders.length, 107);
+  assert.equal(new Set(s.orders.map(o=>o.id)).size,107);
 });

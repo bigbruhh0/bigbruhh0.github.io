@@ -236,11 +236,9 @@
   }
   $('make-all').onclick = () => run(() => W.act(state, 'make', selected, true), 'Все оставшиеся позиции отлиты. Наклейки и адреса готовы.');
   function updateCreateForm() {
-    const remaining = Math.max(0, 60 - state.orders.length);
-    $('generate').disabled = !remaining;
-    $('generate').textContent = remaining ? 'Создать ' + ($('generate-count').value || 'N') + ' заказов' : 'Лимит 60 заказов';
-    $('generate-count').max = Math.min(20, remaining) || 1;
-    $('create-capacity').textContent = remaining ? 'Можно добавить ещё ' + remaining + '. За один раз — до ' + Math.min(20, remaining) + '. Собранные заказы тоже учитываются.' : 'Лимит: 60 заказов, включая собранные. Для нового демо нажмите «Очистить данные».';
+    $('generate').disabled = false;
+    $('generate').textContent = 'Создать ' + ($('generate-count').value || 'N') + ' заказов';
+    $('create-capacity').textContent = 'Количество заказов не ограничено. Введите целое число от 1.';
   }
   function createError(message) { $('create-error').hidden = false; $('create-error').textContent = message; $('generate-count').setAttribute('aria-invalid','true'); }
   $('generate-count').oninput = () => { $('create-error').hidden = true; $('generate-count').removeAttribute('aria-invalid'); updateCreateForm(); };
