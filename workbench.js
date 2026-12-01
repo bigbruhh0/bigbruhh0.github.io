@@ -9,6 +9,7 @@
       const c = o.a[i], parts = snapshot.get(c) || [];
       parts.push(o.id + ':' + i + ':' + W.itemStage(o, i)); snapshot.set(c, parts);
     }
+    for (const o of state.orders) if (o.r && o.released !== o.n) for (const c of new Set(o.r)) { const parts = snapshot.get(c) || []; parts.push('reserve:' + o.id + ':' + o.r.filter(v => v === c).length); snapshot.set(c, parts); }
     return new Map([...snapshot].map(([c, parts]) => [c, parts.join('|')]));
   }
   function announceMapChanges(before) {
@@ -94,10 +95,10 @@
       : stage === 'placed' ? 'Все пробники в ячейках. Соберите заказ — места сразу освободятся.'
       : stage === 'arrived' ? 'Пачка в сборочной. Нажмите «Разложить пачку» сверху. Сборка доступна после полной раскладки.'
       : stage === 'made' ? 'Всё отлито, адреса зарезервированы. Пробники ещё в отливанческой — перенесите пачку.'
-      : 'Осталось отлить ' + (o.n - o.made) + ' из ' + o.n + '. Отлейте весь заказ или отдельные позиции. Отливание включает наклейку и резерв адреса.';
+      : 'Осталось отлить ' + (o.n - o.made) + ' из ' + o.n + '. Отлейте весь заказ или отдельные позиции. При первом отливании резервируются ячейки под весь заказ. Наклейки получают адреса по мере отливания.';
     $('order-description').textContent = guidance;
     $('order-description').className = 'small' + (stage === 'placed' ? ' ready' : '');
-    const metrics = [['Отлито', o.made + '/' + o.n, ''], ['В сборке', o.arrived, ''], ['В ячейках', o.placed - o.released, 'placed-count'], ['Резерв (не в ячейке)', o.a.length - Math.max(o.placed, o.released), 'reserved-count']];
+    const metrics = [['Отлито', o.made + '/' + o.n, ''], ['В сборке', o.arrived, ''], ['В ячейках', o.placed - o.released, 'placed-count'], ['Мест в резерве', W.groups(o).reduce((n,g)=>n+g.reserved,0), 'reserved-count'], ['Ячеек закреплено', o.released === o.n ? 0 : W.groups(o).length, '']];
     if (o.released) metrics.push(['Собрано', o.released, '']);
     $('order-metrics').replaceChildren(...metrics.map(([label, count, cls]) => { const span = element('span', label + ': ', cls); span.append(element('strong', String(count))); return span; }));
     $('make-all').textContent = o.made < o.n ? 'Отлить заказ (' + (o.n - o.made) + ')' : 'Отлито ' + o.made + '/' + o.n;
@@ -158,7 +159,7 @@
     const placed = element('span', undefined, 'placed'), reserved = element('span', undefined, 'reserved');
     placed.style.width = (v.placed * 10) + '%'; reserved.style.width = ((v.used - v.placed) * 10) + '%'; meter.append(placed, reserved);
     const caption = element('div', undefined, 'capacity-caption');
-    caption.append(element('span', 'Лежит: ' + v.placed), element('span', 'Резерв: ' + (v.used - v.placed)), element('span', 'Свободно: ' + (10 - v.used)));
+    caption.append(element('span', 'Лежит: ' + v.placed), element('span', 'Резерв: ' + (v.used - v.placed)), element('span', (v.id === null ? 'Свободно: ' : 'Остаток ёмкости: ') + (10 - v.used)));
     $('cell-capacity').replaceChildren(meter, caption);
     const owner = state.orders.find(o => o.id === v.id); $('cell-order').replaceChildren();
     if (owner) {
@@ -175,7 +176,9 @@
       row.append(element('strong', it.name + ' · ' + it.ml + ' мл'), element('div', 'Заказ №' + o.id + ' / ' + it.id, 'small muted mono'), element('div', i < o.placed ? 'Лежит в ячейке' : 'Резерв · ' + (i < o.arrived ? 'ждёт раскладки в сборочной' : 'ещё в отливанческой'), 'small ' + (i < o.placed ? 'in-cell' : 'not-in-cell'))); contents.push(row);
     }
     $('cell-items').replaceChildren(...contents);
-    if (!contents.length) $('cell-items').append(element('p', 'Здесь пока нет пробников. Исторические назначения доступны в CRM.', 'small muted'));
+    const notMade = owner?.r ? owner.r.filter(c=>c===cell).length - owner.a.filter(c=>c===cell).length : 0;
+    if (notMade > 0) $('cell-items').prepend(element('p', 'Под ещё не отлитые пробники зарезервировано мест: ' + notMade + '. Физически их здесь пока нет.', 'small muted'));
+    if (!contents.length && !notMade) $('cell-items').append(element('p', 'Здесь пока нет пробников. Исторические назначения доступны в CRM.', 'small muted'));
     $('cell-items').scrollTop = inspectorScroll;
     $('overview').innerHTML = '<defs><pattern id="reserved" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0L2 2" stroke="white" stroke-width=".8"/></pattern></defs>' + occ.map((v, c) => {
       const [x, y] = W.xy(c), pos = 'x="' + x * 4 + '" y="' + ((11 - y) * 4) + '" width="4" height="4"';
@@ -201,6 +204,8 @@
   $('view-map-update').onclick = () => openMap(latestChangedCell ?? cell);
   $('dismiss-map-update').onclick = () => { $('map-toast').hidden = true; clearTimeout(toastTimer); };
   $('close-map').onclick = () => $('map-dialog').close();
+  $('show-reservation-rules').onclick = () => $('reservation-rules-dialog').showModal();
+  $('close-reservation-rules').onclick = () => $('reservation-rules-dialog').close();
   $('show-rules').onclick = () => $('rules-dialog').showModal(); $('close-rules').onclick = () => $('rules-dialog').close();
   $('sector').replaceChildren(...Array.from({ length: 20 }, (_, i) => { const o = element('option', String.fromCharCode(65 + i)); o.value = i; return o; }));
   $('sector').onchange = () => { sector = Number($('sector').value); cell = sector * 48; state.sector = sector; try { persist(); } catch { notify('Не удалось сохранить сектор.', true); } renderMap(); };

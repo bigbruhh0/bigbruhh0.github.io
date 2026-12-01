@@ -15,7 +15,7 @@ test('receiver writes canonical questions and deduplicates a confirmed retry', (
   assert.match(r.send(data).html, /"ok":true/);
   const n = r.paragraphs.length;
   assert(r.paragraphs.includes(data.answers[0].answer));
-  assert(r.paragraphs.some(p => p.includes('Сколько мест резервируем')));
+  assert(r.paragraphs.some(p => p.includes('Как изменять резерв')));
   assert.match(r.send(data).html, /"ok":true/);
   assert.equal(r.paragraphs.length, n);
   assert.equal(r.locked(), false);

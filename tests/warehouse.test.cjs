@@ -8,7 +8,7 @@ test('pouring prints and reserves immediately, but does not place the sample', (
   assert.equal(o.made, 1);
   assert.equal(o.a.length, 1);
   assert.equal(W.itemStage(o, 0), 'made');
-  assert.deepEqual(W.occupancy(s.orders)[0], { id: o.id, used: 1, placed: 0 });
+  assert.deepEqual(W.occupancy(s.orders)[0], { id: o.id, used: 10, placed: 0 });
   W.act(s, 'place', o.id, true);
   assert.equal(o.placed, 0);
   W.act(s, 'transfer', o.id, true);
