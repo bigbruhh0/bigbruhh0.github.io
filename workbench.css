@@ -1283,3 +1283,51 @@ dialog::backdrop {
     gap:6px
   }
 }
+
+/* Fit the 4 × 12 sector by both available dimensions, keeping every cell square. */
+.sector-grid-space {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+.sector-grid-space .cell-grid {
+  --cell-gap: 4px;
+  --cell-size: min(calc((100cqw - 3 * var(--cell-gap) - 4px) / 4), calc((100cqh - 11 * var(--cell-gap) - 4px) / 12));
+  grid-template-columns: repeat(4, var(--cell-size));
+  grid-template-rows: repeat(12, var(--cell-size));
+  gap: var(--cell-gap);
+  width: max-content;
+  height: max-content;
+}
+.sector-grid-space .cell {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: 1px;
+  font-size: min(10px, calc(var(--cell-size) * .28));
+  line-height: 1.1;
+  overflow: hidden;
+}
+.sector-grid-space .cell-meta {
+  font-size: min(8px, calc(var(--cell-size) * .22));
+  line-height: 1.05;
+  text-align: center;
+}
+.sector-grid-space .cell-meta span + span {
+  display: block;
+}
+.map-overview .overview {
+  height: auto;
+  max-height: none;
+  aspect-ratio: 20 / 3;
+}
+@media (max-width: 700px) {
+  .sector-grid-space .cell-grid { --cell-gap: 3px; }
+}
+
+.map-plan {
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
