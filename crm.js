@@ -11,6 +11,14 @@
   function render() {
     const pane = document.querySelector('.items-scroll'), scroll = renderedOrder === selected ? pane.scrollTop : 0, queueScroll = $('crm-orders').scrollTop;
     const o = state.orders.find(o => o.id === selected);
+    if (!o) {
+      $('crm-total').textContent = '0 заказов'; $('crm-title').textContent = 'Нет заказов';
+      $('crm-status').textContent = ''; $('crm-subtitle').textContent = 'Создайте демо-заказы на рабочем экране.';
+      $('crm-orders').replaceChildren(el('p','Заказы очищены.','empty'));
+      $('crm-summary').replaceChildren(); $('crm-items').replaceChildren();
+      $('crm-work-order').href = $('back-workbench').href = './prototype.html';
+      return;
+    }
     $('crm-order-dot').style.background = W.color(state.orders, o.id);
     $('crm-title').textContent = 'Заказ №' + o.id; $('crm-status').textContent = W.orderLabels[W.orderStage(o)];
     $('crm-total').textContent = state.orders.length + ' заказов';
@@ -38,6 +46,6 @@
   $('crm-item-filter').onchange = () => { itemFilter = $('crm-item-filter').value; render(); };
   $('crm-back').onclick = () => { document.body.dataset.view = 'queue'; };
   window.addEventListener('storage', e => { if (e.key === W.KEY) { try { load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); $('crm-notice').textContent = 'Статусы обновлены из прототипа.'; } catch { $('crm-notice').textContent = 'Не удалось обновить данные.'; } } });
-  window.addEventListener('pageshow', () => { try { load(); render(); } catch { /* Keep the last readable state. */ } });
+  window.addEventListener('pageshow', () => { try { load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); } catch { /* Keep the last readable state. */ } });
   render();
 })();

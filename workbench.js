@@ -30,6 +30,14 @@
   function load() { state = W.decode(localStorage.getItem(W.KEY)); }
   function persist() { state.selected = selected; localStorage.setItem(W.KEY, W.encode(state)); }
   function notify(text, error = false) { $('notice').textContent = text; $('notice').className = 'notice' + (error ? ' error' : ''); }
+  $('show-clear-data').onclick = () => $('clear-data-dialog').showModal();
+  $('cancel-clear-data').onclick = () => $('clear-data-dialog').close();
+  $('confirm-clear-data').onclick = () => {
+    try {
+      localStorage.setItem(W.KEY, W.encode(W.empty()));
+      history.replaceState(null, '', './prototype.html'); location.reload();
+    } catch { $('clear-data-error').hidden = false; $('clear-data-error').textContent = 'Не удалось очистить данные: браузер не разрешил запись. Данные не сброшены.'; }
+  };
   try { load(); } catch { notify('Не удалось прочитать сохранённые данные. Проверьте доступ браузера к хранилищу.', true); return; }
   sector = Number.isInteger(state.sector) && state.sector >= 0 && state.sector < 20 ? state.sector : 0; cell = sector * 48;
   selected = Number(new URLSearchParams(location.search).get('order')) || state.selected;
@@ -37,7 +45,7 @@
   if (new URLSearchParams(location.search).has('order')) document.body.dataset.view = 'detail';
   highlightedOrder = selected;
   const current = () => state.orders.find(o => o.id === selected);
-  if (current().released !== current().n) cell = (current().r || current().a).find(c => c >= 0) ?? cell;
+  if (current() && current().released !== current().n) cell = (current().r || current().a).find(c => c >= 0) ?? cell;
   function element(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
   function choose(id, showDetails = true) {
     selected = id; highlightedOrder = id;
@@ -58,9 +66,9 @@
     if (filter === 'arrived') return o.placed < o.arrived;
     return stage === filter;
   }
-  function run(action, message) {
-    try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; action(); persist(); render(); notify(typeof message === 'function' ? message() : message); announceMapChanges(before); }
-    catch (e) { notify(e.message, true); }
+  function run(action, message, onError) {
+    try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; action(); persist(); render(); notify(typeof message === 'function' ? message() : message); announceMapChanges(before); return true; }
+    catch (e) { notify(e.message, true); if (onError) onError(e.message); return false; }
   }
   function render() {
     const itemsPane = document.querySelector('.items-scroll'), oldScroll = renderedOrder === selected ? itemsPane.scrollTop : 0;
@@ -75,7 +83,7 @@
     $('batch-transfer-list').textContent = toTransfer.length ? toTransfer.map(o => '№' + o.id).join(', ') : 'Полностью отлитые заказы появятся здесь';
     $('batch-place-list').textContent = toPlace.length ? toPlace.map(o => '№' + o.id).join(', ') : 'Сначала принесите пачку в отдел сборки';
     $('batch-transfer').disabled = !moving; $('batch-place').disabled = !sorting;
-    $('generate').disabled = state.orders.length >= 60;
+    updateCreateForm();
     const visible = [...state.orders].sort((a, b) => Number(W.orderStage(a) === 'released') - Number(W.orderStage(b) === 'released')).filter(matches);
     let releasedDivider = false;
     $('orders').replaceChildren(...visible.flatMap(v => {
@@ -105,6 +113,12 @@
       return [entry];
     }));
     if (!visible.length) $('orders').append(element('p', 'Здесь пока нет заказов. Измените фильтр или создайте новые.', 'empty'));
+    if (!o) {
+      $('open-crm').href = './crm.html';
+      $('order-title').textContent = 'Нет заказов'; $('items').replaceChildren();
+      if ($('order-dialog').open) $('order-dialog').close();
+      renderMap(); return;
+    }
     $('order-title').textContent = 'Заказ №' + o.id; $('order-dot').style.background = W.color(state.orders, o.id);
     $('order-status').textContent = W.orderLabels[W.orderStage(o)];
     const stage = W.orderStage(o);
@@ -221,8 +235,29 @@
     }));
   }
   $('make-all').onclick = () => run(() => W.act(state, 'make', selected, true), 'Все оставшиеся позиции отлиты. Наклейки и адреса готовы.');
-  $('generate-count').oninput = () => { $('generate').textContent = 'Создать ' + ($('generate-count').value || 'N') + ' заказов'; };
-  $('generate').onclick = () => run(() => { W.generate(state, Number($('generate-count').value)); selected = state.selected; filter = 'all'; $('order-filter').value = filter; document.body.dataset.view = 'detail'; document.querySelector('.create-orders').open = false; }, 'Новые заказы созданы. Выберите действие «Отлить весь заказ».');
+  function updateCreateForm() {
+    const remaining = Math.max(0, 60 - state.orders.length);
+    $('generate').disabled = !remaining;
+    $('generate').textContent = remaining ? 'Создать ' + ($('generate-count').value || 'N') + ' заказов' : 'Лимит 60 заказов';
+    $('generate-count').max = Math.min(20, remaining) || 1;
+    $('create-capacity').textContent = remaining ? 'Можно добавить ещё ' + remaining + '. За один раз — до ' + Math.min(20, remaining) + '. Собранные заказы тоже учитываются.' : 'Лимит: 60 заказов, включая собранные. Для нового демо нажмите «Очистить данные».';
+  }
+  function createError(message) { $('create-error').hidden = false; $('create-error').textContent = message; $('generate-count').setAttribute('aria-invalid','true'); }
+  $('generate-count').oninput = () => { $('create-error').hidden = true; $('generate-count').removeAttribute('aria-invalid'); updateCreateForm(); };
+  $('generate').onclick = () => {
+    $('create-error').hidden = true; $('generate-count').removeAttribute('aria-invalid');
+    let count;
+    const success = run(() => {
+      count = Number($('generate-count').value);
+      W.generate(state, count); selected = highlightedOrder = state.selected;
+      filter = 'all'; $('order-filter').value = filter;
+    }, () => 'Создано заказов: ' + count + '. Первый новый заказ выделен в списке.', createError);
+    if (success) {
+      document.querySelector('.create-orders').open = false;
+      $('orders').querySelector('[data-order="'+selected+'"]')?.scrollIntoView({block:'nearest'});
+      $('orders').querySelector('[data-order="'+selected+'"]')?.focus();
+    } else updateCreateForm();
+  };
   $('order-filter').onchange = () => { filter = $('order-filter').value; render(); };
   $('collect').onclick = () => run(() => W.act(state, 'collect', selected), 'Заказ №' + selected + ' собран. Ячейки свободны, адреса сохранены в истории. Отправка не подтверждена.');
   $('repeat').onclick = () => { const o = current(); notify('Повтор наклейки: №' + o.id + ', пробник ' + W.item(o, o.a.length - 1).id + ' → ' + W.address(o.a.at(-1)) + '. Назначение не меняется.'); };
@@ -232,7 +267,7 @@
   };
   $('close-order').onclick = () => $('order-dialog').close();
   $('order-dialog').addEventListener('close', () => history.replaceState(null, '', './prototype.html'));
-  $('show-map').onclick = () => openMap(latestChangedCell ?? current().a.find(c => c >= 0) ?? cell);
+  $('show-map').onclick = () => openMap(latestChangedCell ?? current()?.a.find(c => c >= 0) ?? cell);
   $('view-map-update').onclick = () => openMap(latestChangedCell ?? cell);
   $('dismiss-map-update').onclick = () => { $('map-toast').hidden = true; clearTimeout(toastTimer); };
   $('show-reservation-rules').onclick = () => $('reservation-rules-dialog').showModal();
@@ -253,6 +288,6 @@
   window.addEventListener('storage', e => { if (e.key === W.KEY) { try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); notify('Данные обновлены из другой вкладки.'); announceMapChanges(before); } catch { notify('Не удалось обновить сохранённые данные.', true); } } });
   window.addEventListener('pageshow', () => { try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); announceMapChanges(before); } catch { notify('Не удалось прочитать сохранённые данные.', true); } });
   render();
-  if (new URLSearchParams(location.search).has('order')) $('order-dialog').showModal();
+  if (current() && new URLSearchParams(location.search).has('order')) $('order-dialog').showModal();
   notify('Быстрые действия — у заказов слева. Нажмите на заказ для подробностей или на ячейку для просмотра содержимого.');
 })();

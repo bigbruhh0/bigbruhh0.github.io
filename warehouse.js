@@ -3,6 +3,7 @@
   const KEY = 'cell-placement-prototype-v1';
   const names = ['Dior Sauvage', 'Chanel Chance', 'Tom Ford Oud Wood', 'Byredo Blanche', 'MFK Baccarat Rouge 540', 'Le Labo Santal 33', 'Xerjoff Erba Pura', 'Jo Malone Wood Sage'];
   const palette = ['#2563eb', '#d97706', '#059669', '#9333ea', '#dc2626', '#65a30d', '#4f46e5', '#0891b2', '#b45309', '#db2777', '#15803d', '#475569'];
+  function empty() { return { v: 3, orders: [], selected: null, sector: 0 }; }
   function fresh(id, n) { return { id, n, made: 0, a: [], arrived: 0, placed: 0, released: 0 }; }
   function address(c) { return c < 0 ? 'Резервная полка' : String.fromCharCode(65 + Math.floor(c / 48)) + '-' + String(c % 48 + 1).padStart(2, '0'); }
   function xy(c) { return [Math.floor(c / 48) * 4 + c % 4, Math.floor(c % 48 / 4)]; }
@@ -62,7 +63,7 @@
   function decode(raw) {
     if (!raw) return { v: 3, orders: [fresh(101, 23)], selected: 101, sector: 0 };
     const wrapper = JSON.parse(raw), s = wrapper.privateContent || wrapper;
-    if (![1, 2, 3].includes(s.v) || !Array.isArray(s.orders) || !s.orders.length || s.orders.length > 60) throw new Error('Не удалось прочитать сохранённые заказы. Данные не перезаписаны.');
+    if (![1, 2, 3].includes(s.v) || !Array.isArray(s.orders) || s.orders.length > 60) throw new Error('Не удалось прочитать сохранённые заказы. Данные не перезаписаны.');
     const orders = s.orders.map(o => s.v === 1 ? { ...o, made: o.a.length, arrived: o.a.length, placed: o.a.length } : { ...o, a: [...o.a] });
     if (!orders.every(validOrder) || new Set(orders.map(o => o.id)).size !== orders.length) throw new Error('Сохранённые заказы содержат некорректные данные.');
     const owners = new Map(), used = new Map();
@@ -72,7 +73,7 @@
       if (used.get(c) > 10) throw new Error('В сохранённых данных превышена вместимость ячейки.');
     }
     for (const o of orders) while (o.a.length < o.made) assign(o, orders);
-    return { v: 3, orders, selected: orders.some(o => o.id === s.selected) ? s.selected : orders[0].id, sector: s.sector || 0 };
+    return { v: 3, orders, selected: orders.some(o => o.id === s.selected) ? s.selected : (orders[0]?.id ?? null), sector: s.sector || 0 };
   }
   function encode(s) { return JSON.stringify({ privateContent: { v: 3, orders: s.orders, selected: s.selected, sector: s.sector || 0 } }); }
   // Allocations follow production order, while sequence preserves each original item identity.
@@ -116,7 +117,7 @@
   function generate(s, n) {
     if (!Number.isInteger(n) || n < 1 || n > 20) throw new Error('Укажите от 1 до 20 заказов.');
     if (s.orders.length + n > 60) throw new Error('В прототипе максимум 60 заказов. Сейчас доступно: ' + (60 - s.orders.length) + '.');
-    let id = Math.max(...s.orders.map(o => o.id)) + 1;
+    let id = Math.max(100, ...s.orders.map(o => o.id)) + 1;
     const first = id;
     for (let i = 0; i < n; i++, id++) s.orders.push(fresh(id, 3 + (id * 17) % 28));
     s.selected = first;
@@ -132,7 +133,7 @@
     for (const o of orders) act(s, type, o.id, true);
     return { orders: orders.length, samples };
   }
-  const api = { KEY, fresh, address, xy, occupancy, decode, encode, item, itemIndices, itemStage, labels, orderStage, orderLabels, color, groups, act, generate, batchOrders, batchAct };
+  const api = { KEY, empty, fresh, address, xy, occupancy, decode, encode, item, itemIndices, itemStage, labels, orderStage, orderLabels, color, groups, act, generate, batchOrders, batchAct };
   root.Warehouse = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

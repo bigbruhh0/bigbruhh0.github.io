@@ -119,3 +119,25 @@ test('specific items can be poured out of order without changing identities or e
   assert(W.occupancy(s.orders).every(c => c.id === null));
   assert.throws(() => W.act(s, 'make-item', o.id, -1));
 });
+
+test('empty demo state stays empty across reload and supports new orders', () => {
+  const s = W.decode(W.encode(W.empty()));
+  assert.deepEqual(s.orders, []);
+  assert.equal(s.selected, null);
+  assert(W.occupancy(s.orders).every(c => c.id === null));
+  W.generate(s, 7);
+  assert.equal(s.orders.length, 7);
+  assert.equal(s.selected, 101);
+  assert.equal(W.decode(W.encode(s)).orders.length, 7);
+});
+
+test('creation near the demo limit fails without adding partial orders', () => {
+  const s = W.empty();
+  for (const n of [20, 20, 18]) W.generate(s, n);
+  const before = W.encode(s);
+  assert.throws(() => W.generate(s, 7), /доступно: 2/);
+  assert.equal(W.encode(s), before);
+  W.generate(s, 2);
+  assert.equal(s.orders.length, 60);
+  assert.throws(() => W.generate(s, 1), /доступно: 0/);
+});
