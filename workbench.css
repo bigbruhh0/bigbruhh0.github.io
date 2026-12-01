@@ -30,3 +30,44 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .batch-area{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.batch-operation{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--soft);border-radius:8px;min-width:0}.batch-operation h2{font-size:14px}.batch-operation h2 span{display:block;font-weight:400}.batch-operation>div{min-width:0}.batch-orders{max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}.batch-operation .btn{font-size:12px;white-space:normal;max-width:200px}.batch-hint{max-width:210px}
 @media(max-width:1000px){.batch-operation{align-items:stretch;flex-direction:column;gap:6px;padding:10px}.batch-operation .btn{max-width:none;min-height:32px}.batch-orders{display:none}}
 @media(max-width:760px){.batch-area{gap:7px}.batch-operation h2{font-size:12px}.batch-operation .btn{padding:5px;font-size:12px}.batch-hint{font-size:11px}.step .description{display:none}}
+
+/* The map fits the viewport; only the selected cell's contents can scroll. */
+#map-dialog{width:min(1040px,calc(100vw - 32px));height:min(680px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);padding:20px;overflow:hidden}
+#map-dialog[open]{display:grid;grid-template-rows:auto auto minmax(36px,80px) minmax(0,1fr);gap:12px}
+#map-dialog .dialog-head{margin:0;align-items:flex-start}
+#map-dialog .map-toolbar{gap:8px}
+#map-dialog .overview{height:100%;width:100%;min-height:0;margin:0;background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:6px}
+#map-dialog .map-layout{margin:0;min-height:0;grid-template-columns:minmax(180px,300px) minmax(0,1fr);gap:24px}
+#map-dialog .cell-grid{min-height:0;grid-template-rows:repeat(12,minmax(0,1fr));gap:4px;overflow:hidden;padding:2px}
+#map-dialog .cell{height:auto;min-height:0;font-size:12px;border-radius:4px}
+#map-dialog .cell-detail{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line);padding-left:24px}
+#map-dialog .cell-heading{flex:none;margin:0;font-size:16px}
+#map-dialog .cell-owner{flex:none;gap:8px;margin-bottom:0;padding:10px 0}
+#map-dialog .cell-items{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:600px){#map-dialog{width:calc(100vw - 16px);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);padding:12px}#map-dialog[open]{gap:10px;grid-template-rows:auto auto 44px minmax(0,1fr)}#map-dialog .dialog-head p{max-width:230px;font-size:11px}#map-dialog .map-toolbar>span{display:none}#map-dialog .map-layout{grid-template-columns:minmax(112px,.85fr) minmax(0,1.15fr);gap:12px}#map-dialog .cell-detail{padding-left:12px}#map-dialog .cell-heading{font-size:13px}#map-dialog .cell-owner{font-size:12px}#map-dialog .cell-owner .btn{white-space:normal;text-align:center}#map-dialog .cell-grid{gap:3px}#map-dialog .cell{font-size:11px}}
+@media(max-height:500px){#map-dialog{padding:10px}#map-dialog[open]{gap:6px;grid-template-rows:auto auto 32px minmax(0,1fr)}#map-dialog .dialog-head p{display:none}#map-dialog .cell-grid{gap:2px}#map-dialog .cell{font-size:10px}#map-dialog .cell-owner{padding:5px 0}#map-dialog .cell-owner .btn{width:auto}}
+
+/* Keep most of the viewport available for the order queue and line items. */
+.workbench .app{padding:10px 14px;gap:8px;max-width:none}
+.workbench .topbar h1{font-size:18px}.workbench .topbar .subtitle{display:none}
+.workbench .topbar .btn{min-height:34px;padding:6px 11px;font-size:12px}
+.workbench .batch-area{gap:0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.workbench .batch-operation{flex-direction:row;align-items:center;background:transparent;padding:8px 12px;border-radius:0;gap:12px}
+.workbench .batch-operation:first-child{border-right:1px solid var(--line)}
+.workbench .batch-operation h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.workbench .batch-operation h2 span{display:inline;font-size:12px}
+.workbench .batch-orders{display:none}.workbench .batch-operation .btn{max-width:none;min-height:32px;white-space:nowrap;flex:none}
+.workbench .panel-head{padding:10px 14px}.workbench .panel-head h2{font-size:16px}
+.workbench #order-description{margin-top:4px;font-size:11px}
+.workbench .queue-controls{padding:8px 12px;gap:6px}
+.create-orders summary{cursor:pointer;min-height:32px;align-content:center;font-size:12px;font-weight:600}
+.create-orders[open]{padding-bottom:8px}.create-orders .row{margin-top:5px}
+.workbench .workflow{grid-template-columns:1.5fr 1fr 1fr}
+.workbench .step{padding:9px 14px;gap:5px;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center}
+.workbench .step h3{font-size:12px}.workbench .step .count{font-size:16px;text-align:right}
+.workbench .step .description{display:none}.workbench .step>.row{grid-column:1/-1;flex-direction:row}
+.workbench .step .batch-hint{grid-column:1/-1;font-size:11px;margin:0;max-width:none}
+.workbench .addresses{padding:8px 14px;gap:5px;max-height:90px}
+.workbench .items-title{padding:8px 14px 4px}.workbench .order-button{padding:10px}
+.workbench .notice{min-height:16px;font-size:11px}
+@media(max-width:760px){.workbench .app{padding:8px}.workbench .topbar{gap:6px}.workbench .topbar h1{font-size:16px}.workbench .topbar nav{gap:4px}.workbench .topbar .btn{padding:5px 7px;min-height:32px}.workbench .batch-operation{padding:7px;gap:5px;flex-direction:column;align-items:stretch}.workbench .batch-operation h2{gap:2px;font-size:12px}.workbench .batch-operation h2 span{font-size:10px}.workbench .batch-operation .btn{font-size:11px;min-height:30px}.workbench .queue-controls{grid-template-columns:1fr}.workbench .queue-controls>*{grid-column:1/-1}.workbench .workflow{grid-template-columns:1.4fr 1fr 1fr}.workbench .step{padding:8px;grid-template-columns:1fr;gap:3px}.workbench .step .count{text-align:left}.workbench .step>.row{gap:4px}.workbench .step .btn{font-size:11px;min-height:30px}.workbench .step .batch-hint{font-size:10px}}
