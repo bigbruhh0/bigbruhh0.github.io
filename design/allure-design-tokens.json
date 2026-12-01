@@ -1,0 +1,104 @@
+{
+  "name": "Allure Warehouse Daylight Design System",
+  "version": "1.0.0",
+  "typography": {
+    "sans": "Manrope, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+    "mono": "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace",
+    "googleFontsUrl": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap",
+    "tabularNums": true,
+    "weights": {
+      "manrope": [400, 500, 600, 700],
+      "jetbrainsMono": [400, 500, 600]
+    }
+  },
+  "colors": {
+    "neutrals": {
+      "bg-canvas": "#F7F8FA",
+      "bg-surface": "#FFFFFF",
+      "bg-soft": "#F8FAFC",
+      "bg-strip": "#F1F5F9",
+      "border-hairline": "#E2E6ED",
+      "border-control": "#CBD5E1",
+      "ink-primary": "#111827",
+      "ink-body": "#4B5563",
+      "ink-muted": "#64748B"
+    },
+    "semantic": {
+      "accent-primary": "#2563EB",
+      "accent-primary-hover": "#1D4ED8",
+      "accent-primary-soft": "#EFF6FF",
+      "state-reserved": "#B45309",
+      "state-placed": "#15803D",
+      "state-placed-soft": "#ECFDF5",
+      "state-error": "#DC2626"
+    },
+    "chapters": [
+      {
+        "num": "01",
+        "chapter": "Обзор",
+        "pageBg": "#F7F9FC",
+        "accent": "#2563EB",
+        "activeBg": "#EFF6FF",
+        "glow": "rgba(59, 130, 246, 0.14)"
+      },
+      {
+        "num": "02",
+        "chapter": "Архитектура",
+        "pageBg": "#F3F6FC",
+        "accent": "#4338CA",
+        "activeBg": "#EEF2FF",
+        "glow": "rgba(79, 70, 229, 0.14)"
+      },
+      {
+        "num": "03",
+        "chapter": "Путь пробников",
+        "pageBg": "#F2FAF6",
+        "accent": "#059669",
+        "activeBg": "#ECFDF5",
+        "glow": "rgba(16, 185, 129, 0.15)"
+      },
+      {
+        "num": "04",
+        "chapter": "Вопросы по ТЗ",
+        "pageBg": "#FAF7F1",
+        "accent": "#B45309",
+        "activeBg": "#FFFBEB",
+        "glow": "rgba(245, 158, 11, 0.14)"
+      }
+    ],
+    "orderPalette": [
+      "#2563EB",
+      "#D97706",
+      "#059669",
+      "#9333EA",
+      "#DC2626",
+      "#65A30D",
+      "#4F46E5",
+      "#0891B2",
+      "#B45309",
+      "#DB2777",
+      "#15803D",
+      "#475569"
+    ]
+  },
+  "layout": {
+    "overviewMaxWidth": "1280px",
+    "leftNavWidth": "224px",
+    "workbenchDesktopOverflow": "hidden (100vh, internal scrolling only in queue & items table)",
+    "queueSidebarWidth": "310px-340px",
+    "cellMapModalMaxWidth": "1160px",
+    "cellMapModalHeight": "min(92vh, 820px)",
+    "cellMapGrid": "20 sectors (A-T) x 48 cells (4 cols x 12 rows, bottom-up 01-04 to 45-48)"
+  },
+  "radii": {
+    "sm": "6px",
+    "md": "8px",
+    "lg": "12px"
+  },
+  "motion": {
+    "routineMs": 160,
+    "daylightCrossfadeMs": 700,
+    "chapterSpring": { "stiffness": 360, "damping": 32 },
+    "respectsReducedMotion": true
+  }
+}

@@ -2,7 +2,7 @@
   'use strict';
   const KEY = 'cell-placement-prototype-v1';
   const names = ['Dior Sauvage', 'Chanel Chance', 'Tom Ford Oud Wood', 'Byredo Blanche', 'MFK Baccarat Rouge 540', 'Le Labo Santal 33', 'Xerjoff Erba Pura', 'Jo Malone Wood Sage'];
-  const palette = ['#2671d5', '#d97910', '#189c78', '#b650bc', '#d45160', '#708523', '#795bd3', '#087f9b', '#b26b47', '#ce4d91', '#52773c', '#596b99'];
+  const palette = ['#2563eb', '#d97706', '#059669', '#9333ea', '#dc2626', '#65a30d', '#4f46e5', '#0891b2', '#b45309', '#db2777', '#15803d', '#475569'];
   function fresh(id, n) { return { id, n, made: 0, a: [], arrived: 0, placed: 0, released: 0 }; }
   function address(c) { return c < 0 ? 'Резервная полка' : String.fromCharCode(65 + Math.floor(c / 48)) + '-' + String(c % 48 + 1).padStart(2, '0'); }
   function xy(c) { return [Math.floor(c / 48) * 4 + c % 4, Math.floor(c % 48 / 4)]; }

@@ -1,0 +1,82 @@
+:root {
+  /* Typography */
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Neutrals (Daylight Operational Clarity) */
+  --bg-canvas: #F7F8FA;
+  --bg-surface: #FFFFFF;
+  --bg-soft: #F8FAFC;
+  --bg-strip: #F1F5F9;
+  --border-hairline: #E2E6ED;
+  --border-control: #CBD5E1;
+  --border-hover: #94A3B8;
+
+  /* Text Ink (WCAG AA >= 4.5:1) */
+  --ink-primary: #111827;
+  --ink-secondary: #374151;
+  --ink-body: #4B5563;
+  --ink-muted: #64748B;
+  --ink-subtle: #94A3B8;
+
+  /* Brand & Semantic States */
+  --accent-primary: #2563EB;
+  --accent-primary-hover: #1D4ED8;
+  --accent-primary-soft: #EFF6FF;
+  --accent-primary-border: #BFDBFE;
+
+  --state-reserved: #B45309;
+  --state-reserved-bar: #F59E0B;
+  --state-reserved-soft: #FFFBEB;
+
+  --state-placed: #15803D;
+  --state-placed-hover: #166534;
+  --state-placed-bar: #16A34A;
+  --state-placed-soft: #ECFDF5;
+  --state-placed-border: #86EFAC;
+
+  --state-error: #DC2626;
+  --state-error-soft: #FEF2F2;
+  --state-error-border: #FECACA;
+
+  /* Chapter Daylight Progression */
+  --chapter-01-bg: #F7F9FC;
+  --chapter-01-accent: #2563EB;
+  --chapter-01-glow: rgba(59, 130, 246, 0.14);
+
+  --chapter-02-bg: #F3F6FC;
+  --chapter-02-accent: #4338CA;
+  --chapter-02-glow: rgba(79, 70, 229, 0.14);
+
+  --chapter-03-bg: #F2FAF6;
+  --chapter-03-accent: #059669;
+  --chapter-03-glow: rgba(16, 185, 129, 0.15);
+
+  --chapter-04-bg: #FAF7F1;
+  --chapter-04-accent: #B45309;
+  --chapter-04-glow: rgba(245, 158, 11, 0.14);
+
+  /* Radii & Motion */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-light: 700ms ease-out;
+}
+
+/* Reserved-only cell hatch pattern */
+.cell-reserved-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--order-color, #2563eb) 22%, #ffffff),
+    color-mix(in srgb, var(--order-color, #2563eb) 22%, #ffffff) 4px,
+    #ffffff 4px,
+    #ffffff 8px
+  );
+  border-color: var(--order-color, #2563eb);
+}
+
+.cell-placed-solid {
+  background-color: color-mix(in srgb, var(--order-color, #2563eb) 18%, #ffffff);
+  border-color: var(--order-color, #2563eb);
+}
