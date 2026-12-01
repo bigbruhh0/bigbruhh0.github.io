@@ -18,10 +18,6 @@
     latestChangedCell = changed.find(c => c >= 0) ?? null;
     const shown = changed.slice(0, 3).map(W.address).join(', ');
     $('map-update-text').textContent = shown + (changed.length > 3 ? ' и ещё ' + (changed.length - 3) : '') + '. Резерв, размещение или содержимое изменились.';
-    if (!$('map-dialog').open) {
-      $('show-map').classList.add('has-update');
-      $('show-map').setAttribute('aria-label', 'Схема ячеек: есть обновления');
-    }
     $('map-toast').hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { $('map-toast').hidden = true; }, 6000);
@@ -41,11 +37,13 @@
   if (new URLSearchParams(location.search).has('order')) document.body.dataset.view = 'detail';
   const current = () => state.orders.find(o => o.id === selected);
   function element(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
-  function choose(id) {
+  function choose(id, showDetails = true) {
     selected = id; document.body.dataset.view = 'detail';
-    history.replaceState(null, '', './prototype.html?order=' + id);
+    if (showDetails) history.replaceState(null, '', './prototype.html?order=' + id);
     try { persist(); } catch { notify('Не удалось сохранить выбор заказа.', true); }
     render();
+    if (!showDetails) $('orders').querySelector('[data-order="'+id+'"]')?.scrollIntoView({block:'nearest'});
+    if (showDetails && !$('order-dialog').open) $('order-dialog').showModal();
   }
   function matches(o) {
     const stage = W.orderStage(o);
@@ -78,14 +76,29 @@
     let releasedDivider = false;
     $('orders').replaceChildren(...visible.flatMap(v => {
       const b = element('button', undefined, 'order-button' + (W.orderStage(v) === 'released' ? ' released' : ''));
-      b.type = 'button'; b.setAttribute('aria-pressed', String(v.id === selected));
+      b.type = 'button'; b.dataset.order = v.id; b.setAttribute('aria-pressed', String(v.id === selected));
       const dot = element('span', undefined, 'dot'); dot.style.background = W.color(state.orders, v.id); dot.setAttribute('aria-hidden', 'true');
       const copy = element('span', undefined, 'order-copy'); copy.append(element('strong', 'Заказ №' + v.id + ' · ' + v.n + ' шт.'));
       copy.append(element('span', W.orderLabels[W.orderStage(v)], 'small muted'));
       copy.append(element('span', 'Отлито ' + v.made + ' · в сборке ' + v.arrived + ' · лежит ' + (v.placed - v.released), 'order-progress'));
       b.append(dot, copy); b.onclick = () => choose(v.id);
-      if (W.orderStage(v) === 'released' && !releasedDivider) { releasedDivider = true; return [element('div', 'Собранные · ячейки свободны', 'queue-divider'), b]; }
-      return [b];
+      const entry = element('div', undefined, 'order-entry');
+      entry.dataset.selected = String(v.id === selected);
+      const stage = W.orderStage(v), next = {new:['Отлить','make','primary'],made:['Перенести','transfer','primary'],arrived:['Разложить','place','success'],placed:['Собрать','collect','success']}[stage];
+      entry.append(b);
+      if (next) {
+        const quick = element('button', next[0], 'btn small quick-action ' + next[2]);
+        quick.type='button'; quick.dataset.quickOrder=v.id;
+        quick.setAttribute('aria-label', next[0] + ' заказ №' + v.id);
+        quick.onclick=()=>{
+          run(()=>{ selected=v.id; W.act(state,next[1],v.id,true); const c=(v.r||v.a).find(c=>c>=0); if(c!==undefined){cell=c;sector=Math.floor(c/48);state.sector=sector;} }, 'Заказ №'+v.id+': '+({make:'отлит, ячейки зарезервированы',transfer:'перенесён в сборочную',place:'разложен по ячейкам',collect:'собран, все его ячейки свободны'})[next[1]]+'.');
+          const nextButton=$('orders').querySelector('[data-quick-order="'+v.id+'"]');
+          (nextButton || $('order-filter')).focus();
+        };
+        entry.append(quick);
+      } else entry.append(element('span','Собран','small muted quick-done'));
+      if (W.orderStage(v) === 'released' && !releasedDivider) { releasedDivider = true; return [element('div', 'Собранные · ячейки свободны', 'queue-divider'), entry]; }
+      return [entry];
     }));
     if (!visible.length) $('orders').append(element('p', 'Здесь пока нет заказов. Измените фильтр или создайте новые.', 'empty'));
     $('order-title').textContent = 'Заказ №' + o.id; $('order-dot').style.background = W.color(state.orders, o.id);
@@ -130,12 +143,12 @@
       action.append(pour); tr.append(action); return tr;
     }));
     itemsPane.scrollTop = oldScroll; $('orders').scrollTop = queueScroll; renderedOrder = selected;
-    if ($('map-dialog').open) renderMap();
+    renderMap();
   }
-  function openMap(c) { cell = c; sector = Math.floor(c / 48); state.sector = sector; renderMap(); if (!$('map-dialog').open) $('map-dialog').showModal(); clearMapIndicator(); }
+  function openMap(c) { cell = c; sector = Math.floor(c / 48); state.sector = sector; renderMap(); if ($('order-dialog').open) $('order-dialog').close(); clearMapIndicator(); $('cells').querySelector('[data-cell="'+c+'"]')?.focus(); }
   function selectCell(c) {
     cell = c; sector = Math.floor(c / 48); const v = W.occupancy(state.orders)[c];
-    if (v.id !== null) { choose(v.id); notify(W.address(c) + ': выбран заказ №' + v.id); }
+    if (v.id !== null) { choose(v.id, false); notify(W.address(c) + ': выбран заказ №' + v.id); }
     renderMap();
   }
   function renderMap() {
@@ -166,7 +179,7 @@
       const title = element('div', undefined, 'row'), dot = element('span', undefined, 'dot'); dot.style.background = W.color(state.orders, owner.id);
       title.append(dot, element('strong', 'Заказ №' + owner.id), element('span', W.orderLabels[W.orderStage(owner)], 'badge'));
       const actions = element('div', undefined, 'row');
-      const go = element('button', 'Перейти к заказу', 'btn small'); go.type = 'button'; go.onclick = () => { choose(owner.id); $('map-dialog').close(); };
+      const go = element('button', 'Перейти к заказу', 'btn small'); go.type = 'button'; go.onclick = () => { choose(owner.id); };
       const link = element('a', 'Статус в CRM ↗', 'btn primary small'); link.href = './crm.html?order=' + owner.id;
       const collect = element('button', 'Собрать заказ', 'btn success small');
       collect.type = 'button'; collect.id = 'collect-from-cell';
@@ -205,11 +218,11 @@
     let result;
     run(() => { result = W.batchAct(state, type); }, () => (type === 'transfer' ? 'В сборку перенесена пачка: ' : 'Разложена пачка: ') + 'заказов — ' + result.orders + ', пробников — ' + result.samples + '.');
   };
-  $('back-queue').onclick = () => { document.body.dataset.view = 'queue'; };
+  $('close-order').onclick = () => $('order-dialog').close();
+  $('order-dialog').addEventListener('close', () => history.replaceState(null, '', './prototype.html'));
   $('show-map').onclick = () => openMap(latestChangedCell ?? current().a.find(c => c >= 0) ?? cell);
   $('view-map-update').onclick = () => openMap(latestChangedCell ?? cell);
   $('dismiss-map-update').onclick = () => { $('map-toast').hidden = true; clearTimeout(toastTimer); };
-  $('close-map').onclick = () => $('map-dialog').close();
   $('show-reservation-rules').onclick = () => $('reservation-rules-dialog').showModal();
   $('close-reservation-rules').onclick = () => $('reservation-rules-dialog').close();
   $('show-rules').onclick = () => $('rules-dialog').showModal(); $('close-rules').onclick = () => $('rules-dialog').close();
@@ -227,5 +240,7 @@
   };
   window.addEventListener('storage', e => { if (e.key === W.KEY) { try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); notify('Данные обновлены из другой вкладки.'); announceMapChanges(before); } catch { notify('Не удалось обновить сохранённые данные.', true); } } });
   window.addEventListener('pageshow', () => { try { const before = mapSnapshot(); load(); if (!state.orders.some(o => o.id === selected)) selected = state.selected; render(); announceMapChanges(before); } catch { notify('Не удалось прочитать сохранённые данные.', true); } });
-  render(); notify('Выберите заказ слева. Отливание, печать наклейки и назначение адреса — одно действие.');
+  render();
+  if (new URLSearchParams(location.search).has('order')) $('order-dialog').showModal();
+  notify('Быстрые действия — у заказов слева. Нажмите на заказ для подробностей или на ячейку для просмотра содержимого.');
 })();

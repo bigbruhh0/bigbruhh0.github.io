@@ -1435,3 +1435,78 @@ dialog::backdrop {
 .reservation-limits { border: 1px solid var(--border-control); border-radius: 8px; padding: 14px; background: var(--bg-soft); }
 .reservation-limits p { margin: 8px 0 0; }
 @media (max-width: 700px) { .topbar nav { flex-wrap: wrap; } .reservation-rules-body { padding-inline: 16px; } }
+/* Workbench: persistent queue and map; order details live in a dialog. */
+.workspace .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; padding: 10px 16px; }
+.workspace .layout > .queue { display: grid; height: auto; }
+.workspace #map-dialog { display: grid; grid-template-rows: auto minmax(0,1fr); width: auto; height: 100%; max-height: none; padding: 0; box-shadow: none; }
+.workspace #map-dialog > .dialog-head { padding: 10px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+.workspace #map-dialog .dialog-head h2 { font-size: 15px; }
+.workspace #map-dialog .dialog-head p { font-size: 10px; }
+.workspace #map-dialog .map-layout { grid-template-columns: clamp(180px, 17vw, 240px) minmax(0,1fr); }
+.workspace #map-dialog .sector-panel { padding: 10px 8px; }
+.workspace #map-dialog .sector-heading { flex-wrap: wrap; padding-bottom: 8px; }
+.workspace #map-dialog .map-overview { padding: 10px 14px; }
+.workspace #map-dialog .cell-detail { padding: 12px 14px; gap: 8px; }
+.workspace #map-dialog .cell-heading { font-size: 22px; margin-bottom: 6px; }
+.workspace .reserve-shelf { padding: 6px 10px; margin-top: 8px; }
+.workspace .reserve-shelf p { font-size: 10px; }
+.workspace .cell-owner { padding: 8px 0; gap: 6px; }
+.workspace .cell-owner p { font-size: 10px; }
+.workspace .order-entry { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px; padding-right: 8px; margin-bottom: 5px; border: 1px solid transparent; border-radius: 8px; }
+.workspace .order-entry[data-selected=true] { border-color: var(--accent-primary-border); background: var(--accent-primary-soft); }
+.workspace .order-entry:has(.released) { background: var(--bg-strip); }
+.workspace .order-entry .order-button { margin: 0; border: 0; background: transparent; padding: 10px 8px; }
+.workspace .order-entry .order-button:hover { background: var(--soft); }
+.workspace .order-entry .order-copy strong { font-size: 12px; }
+.workspace .quick-action { min-height: 36px; padding: 6px 9px; font-size: 11px; }
+.workspace .quick-done { padding-inline: 8px; font-size: 10px; }
+.workspace #order-dialog { width: min(1120px, calc(100vw - 32px)); height: min(850px, calc(100dvh - 40px)); padding: 0; overflow: hidden; }
+.workspace #order-dialog[open] { display: grid; grid-template-rows: minmax(0,1fr); }
+.workspace #order-dialog .detail-panel { display: grid; height: 100%; border: 0; border-radius: 0; }
+.workspace #order-dialog .detail-head { padding: 16px 20px; }
+.workspace #order-dialog .detail-head > .row { align-items: start; }
+.workspace #close-order { order: 4; }
+.workspace .map-live { font-size: 10px; white-space: nowrap; }
+@media (max-width: 1050px) and (min-width: 701px) {
+  .workspace .layout { grid-template-columns: 280px minmax(0,1fr); padding-inline: 10px; }
+  .workspace #map-dialog .map-layout { grid-template-columns: 160px minmax(0,1fr); }
+  .workspace .cell-owner .btn { font-size: 10px; padding: 6px; }
+}
+@media (max-width: 700px) {
+  .workspace .layout { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(140px,.7fr) minmax(280px,1.3fr); gap: 8px; padding: 6px 8px; }
+  .workspace .queue > .panel-head { padding: 7px 10px; }
+  .workspace .queue-controls { padding: 5px 10px; }
+  .workspace .order-entry .order-button { padding-block: 7px; }
+  .workspace #map-dialog > .dialog-head { padding: 6px 10px; }
+  .workspace #map-dialog .dialog-head p, .workspace .map-live { display: none; }
+  .workspace #map-dialog .map-layout { grid-template-columns: minmax(130px,.85fr) minmax(0,1.15fr); grid-template-rows: auto minmax(0,1fr); }
+  .workspace #map-dialog .map-overview { padding: 5px 8px; }
+  .workspace #map-dialog .map-plan { width: min(100%, 300px); }
+  .workspace #map-dialog .sector-panel { padding: 5px; }
+  .workspace #map-dialog .sector-heading { padding-bottom: 3px; }
+  .workspace #map-dialog .sector-heading > .muted { display: none; }
+  .workspace #map-dialog .cell-detail { padding: 6px; gap: 4px; overflow-y: auto; grid-template-rows: auto auto auto minmax(65px,1fr); }
+  .workspace #map-dialog .cell-heading { font-size: 18px; }
+  .workspace .reserve-shelf { margin-top: 4px; padding: 4px 6px; }
+  .workspace .reserve-shelf p, .workspace .reserve-shelf-icon { display: none; }
+  .workspace .reserve-shelf h3 { font-size: 10px; }
+  .workspace .reserve-shelf-status { font-size: 9px; }
+  .workspace .cell-owner .btn { flex-basis: 100%; min-height: 30px; font-size: 10px; padding: 5px; }
+  .workspace .cell-owner .row { gap: 4px; }
+  .workspace #order-dialog { width: calc(100vw - 16px); height: calc(100dvh - 24px); }
+  .workspace #order-dialog .detail-head { padding: 12px; }
+  .workspace #order-dialog .detail-head > .row { gap: 8px; }
+  .workspace .map-toast { bottom: 12px; right: 12px; padding: 10px 12px; width: min(300px, calc(100vw - 24px)); }
+}
+.workspace #map-dialog .cell-detail > div:first-child { display: grid; grid-template-columns: 90px minmax(0,1fr); column-gap: 12px; align-items: center; }
+.workspace #map-dialog .cell-detail > div:first-child > .eyebrow { grid-column: 1; font-size: 9px; }
+.workspace #map-dialog .cell-detail > div:first-child > h3 { grid-column: 1; margin: 0; }
+.workspace #map-dialog #cell-capacity { grid-column: 2; grid-row: 1 / span 2; }
+.workspace #map-dialog .capacity-caption { font-size: 10px; }
+.workspace .reserve-shelf p { display: none; }
+@media (max-width: 700px) {
+  .workspace .layout { grid-template-rows: minmax(140px,.5fr) minmax(300px,1.5fr); }
+  .workspace #map-dialog .map-overview > .row, .workspace #map-dialog .map-plan { display: none; }
+  .workspace #map-dialog .reserve-shelf { margin-top: 0; }
+  .workspace #map-dialog .cell-detail > div:first-child { display: block; }
+}
