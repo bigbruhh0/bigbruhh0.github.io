@@ -82,8 +82,6 @@
     $('order-status').textContent = W.orderLabels[W.orderStage(o)];
     $('order-description').textContent = o.n + ' пробников · ' + (o.released === o.n ? 'Собран: ячейки свободны. Отправка ещё не подтверждена.' : o.placed === o.n ? 'Можно собрать заказ: забрать все пробники из ячеек. Места освободятся.' : 'Сборка заказа станет доступна после полной раскладки.');
     $('make-count').textContent = o.made + ' / ' + o.n;
-    $('transfer-count').textContent = o.arrived + ' / ' + o.n;
-    $('place-count').textContent = o.placed + ' / ' + o.n;
     for (const id of ['make-one', 'make-all']) $(id).disabled = o.made === o.n;
     $('repeat').disabled = !o.a.length; $('collect').disabled = o.placed !== o.n || o.released === o.n;
     $('collect').textContent = o.released === o.n ? 'Заказ собран' : 'Собрать заказ';
