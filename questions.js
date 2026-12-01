@@ -55,7 +55,7 @@
     let timer;
     function done(text) { clearTimeout(timer); window.removeEventListener('message', receive); frame.remove(); form.remove(); sending = false; save(); status.textContent = text; }
     function receive(event) {
-      if (!/^https:\/\/([a-z0-9-]+\.)?script\.googleusercontent\.com$/.test(event.origin) || event.data?.type !== 'allure-answers' || event.data.requestId !== requestId) return;
+      if (!/^https:\/\/(?:[a-z0-9-]+[.-])?script\.googleusercontent\.com$/.test(event.origin) || event.data?.type !== 'allure-answers' || event.data.requestId !== requestId) return;
       done(event.data.ok ? 'Ответы записаны в Google Docs.' : 'Google Docs не подтвердил запись. Черновик сохранён; можно повторить отправку.');
     }
     window.addEventListener('message', receive);
